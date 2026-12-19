@@ -51,7 +51,12 @@ def groups(fg, n):
     while len(runs) > n:  # unir los huecos más pequeños
         gaps = [runs[i + 1][0] - runs[i][1] for i in range(len(runs) - 1)]
         i = gaps.index(min(gaps)); runs[i] = [runs[i][0], runs[i + 1][1]]; del runs[i + 1]
-    if len(runs) < n: raise SystemExit(f'solo {len(runs)} personajes detectados, se esperaban {n}')
+    while len(runs) < n:  # personajes que se tocan: dividir el tramo más ancho por su punto más estrecho
+        i = max(range(len(runs)), key=lambda k: runs[k][1] - runs[k][0])
+        x0, x1 = runs[i]; w = x1 - x0
+        lo, hi = x0 + int(w * 0.3), x0 + int(w * 0.7)
+        cut = lo + int(np.argmin(fg[:, lo:hi].sum(axis=0)))
+        runs[i:i + 1] = [[x0, cut], [cut, x1]]
     return runs
 
 
@@ -60,6 +65,17 @@ def main():
     im = Image.open(src).convert('RGB')
     a = np.array(im)
     bg = background(a)
+    # huecos de fondo encerrados por el personaje (dentro de un reloj de arena, entre brazo y manillar...):
+    # color de fondo por fila (el degradado cambia) y se quita cualquier píxel casi idéntico
+    h = a.shape[0]
+    rows = np.full((h, 3), np.nan)
+    for y in range(h):
+        px = a[y][bg[y]]
+        if len(px) > 20: rows[y] = np.median(px, axis=0)
+    ok = ~np.isnan(rows[:, 0])
+    for c in range(3): rows[:, c] = np.interp(np.arange(h), np.where(ok)[0], rows[ok, c])
+    dist = np.sqrt(((a.astype(float) - rows[:, None, :]) ** 2).sum(axis=2))
+    bg |= dist < 34
     fg = ~bg
     # quita ruido pequeño (botones de la interfaz, etc.) conservando lo grande
     runs = groups(fg, len(weeks))

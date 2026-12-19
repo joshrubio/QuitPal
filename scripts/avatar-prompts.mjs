@@ -74,12 +74,13 @@ export const bodyFor = w => BODY.find(([a, b]) => w >= a && w <= b)[2];
 export const dayFor = w => (w === 52 ? 365 : w * 7);
 
 export function sheetPrompt(weeks) {
+  const bodies = weeks.map(bodyFor), same = bodies.every(x => x === bodies[0]);
   const items = weeks.map((w, i) => {
     const e = WEEKS.find(x => x[0] === w);
     if (!e) throw new Error('semana sin definir: ' + w);
-    return `(${i + 1}) SEMANA ${w} (día ${dayFor(w)}), hito «${e[2]}»: cuerpo: ${bodyFor(w)}; la pose y el gesto deben expresar ese hito, nada genérico: ${e[3]}.`;
+    return `(${i + 1}) SEMANA ${w} (día ${dayFor(w)}), hito «${e[2]}»: ${same ? '' : 'cuerpo: ' + bodies[i] + '; '}${e[3]}.`;
   }).join(' ');
-  return `Siguiente lámina. UNA imagen apaisada con 3 versiones del MISMO personaje, lado a lado, mismo tamaño y encuadre, cuerpo entero, fondo verde menta liso, sin texto ni etiquetas, bien separadas. Escena LIMPIA: nada de decorados ni destellos, solo el personaje y el elemento indicado. Mantén la cara, el pelo, el estilo de píxeles y la paleta, y respeta la escala corporal definida antes (sobrepeso al inicio que va bajando con las semanas, y la piel mejorando). De izquierda a derecha: ${items}`;
+  return `Siguiente lámina, mismo formato y mismas reglas (UNA imagen apaisada, 3 versiones del MISMO personaje, fondo verde menta liso, escena limpia, solo el elemento indicado, sin texto). Misma cara, pelo y paleta; la pose y el gesto deben expresar el hito, nada genérico. ${same ? 'Mismo cuerpo en las tres: ' + bodies[0] + '. ' : ''}De izquierda a derecha: ${items}`;
 }
 
 if (process.argv[1] && process.argv[1].endsWith('avatar-prompts.mjs') && process.argv.length > 2) {

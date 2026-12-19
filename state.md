@@ -46,3 +46,10 @@ Contadores (horas/cigarros/dinero), fases y XP, 30 hitos de salud, logros (incl.
 ## Avatar pixel art (en curso)
 - Hechas (sprites integrados): semanas 0–6, 13 y 52. Faltan 7–12, 14–51 (en láminas de 3). El sprite mostrado es el de la última semana disponible ≤ la actual.
 - Reglas: escena limpia (máx. un elemento), cuerpo con sobrepeso al inicio que adelgaza y piel que mejora, misma cara/pelo/paleta.
+
+## Siguiente (pedido por el usuario, sin empezar)
+- **Más información de salud** repartida en hitos y reflexiones: lo que desaparece al dejar de fumar (mal olor corporal y en las manos, aliento, salud dental, piel, cabello, niveles de glucosa, ayuda con la pérdida de peso, procesamiento de la grasa y de la energía, tos, sangre al toser, actividad neuronal) y circulación y regulación térmica. Buscar datos y fuentes.
+- **Reflexiones nuevas con testimonios**: logros y mejoras de gente que dejó de fumar. Sin inventar personas: relatos reales con fuente o experiencias comunes marcadas como tales.
+- **SOS Wrapped**: incluir esa información en las diapositivas.
+- **Contador de tiempo recuperado**: fumar ronda 10 min por cigarrillo; comparar el tiempo perdido en el pasado con el ganado desde que no fumas. Ideas de cómo invertirlo, conectadas a hitos y reflexiones.
+- Avatar: sprites por semana (ver sección anterior); falta integrar las semanas 38 en adelante y revisar la escala de los sprites entre láminas.

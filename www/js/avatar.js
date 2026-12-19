@@ -34,3 +34,6 @@ export function mountAvatar(el, days) {
   img.src = src;
   return true;
 }
+
+import { WEEK_NAMES } from './avatar-names.js';
+export const stageName = days => WEEK_NAMES[weekFor(days)] || '';

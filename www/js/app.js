@@ -4,7 +4,7 @@ import * as S from './store.js';
 import { cravingChart, ring, evalChart, projectionChart, progressRing } from './visuals.js';
 import { demoState, DEMO_DAYS } from './demo.js';
 import { wrappedSlides, phraseDeck } from './wrapped.js';
-import { mountAvatar } from './avatar.js';
+import { mountAvatar, stageName } from './avatar.js';
 import { isNative, loadBuild, askNotifPermission, scheduleNotifications, onNotificationTap, checkUpdate } from './native.js';
 import { FE, MENTE, EVIDENCE, slotsForDate, upcomingSlots } from './reflections.js';
 import { VERSES } from './verses.js';
@@ -277,7 +277,7 @@ function viewHoy() {
     <div class="ringbox">${progressRing(E.nextProgress(s, now).pct)}<div class="char-box" id="char-mount"></div></div>
     <div class="bigday">Día ${Math.floor(days) + 1}</div>
     <div class="clock" id="clock"></div>
-    <div class="stage">${ph.xpMult > 1 ? '⚡ XP doble · ' : ''}Etapa <b>${st.name}</b></div>
+    <div class="stage">${ph.xpMult > 1 ? '⚡ XP doble · ' : ''}Etapa · semana ${Math.floor(days / 7) + 1} · <b>${stageName(days)}</b></div>
   </section>
 
   <div class="counters">
@@ -774,7 +774,7 @@ function renderOnboarding() {
   } else if (o.char) {
     art = `<div class="ob-card ink"><div class="ob-char" id="ob-char"></div><h1>${o.title}</h1><p>${o.text}</p>
       <div class="pills" style="justify-content:center;margin:12px 0 0">${DEMO_DAYS.map(d => `<button class="pill ${obDay === d ? 'on' : ''}" style="${obDay === d ? 'background:var(--lime);color:var(--ink)' : 'background:#2a2820;color:#b9b39c'}" data-obday="${d}">${d === 1 ? '1 día' : d + ' días'}</button>`).join('')}</div>
-      <p class="muted" style="text-align:center;margin-top:10px">Etapa: <b style="color:var(--on-ink)">${E.stageFor(obDay).name}</b></p></div>`;
+      <p class="muted" style="text-align:center;margin-top:10px">Etapa: <b style="color:var(--on-ink)">${stageName(obDay)}</b></p></div>`;
   } else {
     art = `<div class="ob-card ${o.theme}"><div class="em">${o.em}</div><h1>${o.title}</h1><p>${o.text}</p>
       ${o.opts ? `<div class="opts">${o.opts.map(([i, t, d]) => `<div class="opt"><i>${i}</i><div>${t}<small>${d}</small></div></div>`).join('')}</div>` : ''}
