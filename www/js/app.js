@@ -1196,8 +1196,9 @@ function patternCardHtml(sum, cur) {
   const pt = sum.pattern, wl = sum.wallet;
   if (!pt || pt.kind === 'estable' || sum.total < 2) return '';
   const m = patternMessage(pt, cur, { month: wl ? wl.keep.month : 0 });
-  const kinds = { escalada: 'var(--accent)', golpe: 'var(--accent)', bajando: 'var(--lime)', tanteo: 'var(--yellow)' };
-  return `<section class="card" style="border-left:6px solid ${kinds[pt.kind] || 'var(--line)'}">
+  const kinds = { escalada: 'var(--pink)', golpe: 'var(--pink)', bajando: 'var(--lime)', tanteo: 'var(--yellow)' };
+  const bg = kinds[pt.kind] || 'var(--card)';
+  return `<section class="card" style="background:${bg};border-color:${bg}">
     <div class="row"><b class="grow">${m.icon} ${esc(m.title)}</b></div>
     <p style="margin:8px 0 0;line-height:1.45">${esc(m.text)}</p>
   </section>`;
