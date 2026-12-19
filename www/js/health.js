@@ -16,6 +16,7 @@ export const AREAS = {
   rendimiento: { icon: '🚀', label: 'Rendimiento y recuperación' },
   riesgo: { icon: '🛡️', label: 'Riesgo de enfermedades' },
   vida: { icon: '🌟', label: 'Actividades y vida diaria' },
+  social: { icon: '🤝', label: 'Vida social' },
 };
 
 export const HEALTH = [
@@ -209,6 +210,31 @@ export const HEALTH = [
     body: 'Sin tabaco desaparece el olor en el aliento, el pelo y la ropa, los dientes dejan de mancharse y la piel gana luz. Además dejas de interrumpir planes para salir a fumar y de esconder el hábito. Muchos exfumadores cuentan que se sienten más cómodos de cerca y con más ganas de planes activos. Es un beneficio que otras personas notan antes que tú.',
     practice: 'Propón esta semana un plan activo con alguien que quieras: caminar, merendar fuera, una excursión corta.',
     src: 'Relato frecuente · evidencia limitada' },
+  { id: 'h39', area: 'social', min: 30 * D, icon: '🌊', ev: 'moderada',
+    title: 'Tu decisión se contagia: dejar de fumar arrastra a otros',
+    body: 'En un estudio con más de 12.000 personas seguidas durante 32 años (Framingham), cuando alguien dejaba de fumar, la probabilidad de que siguiera fumando bajaba un 67 % en su pareja, un 36 % en sus amigos, un 25 % en sus hermanos y un 34 % en compañeros de trabajo de empresas pequeñas. Dejar de fumar se movía por grupos enteros. Es un estudio observacional, así que no prueba causa, pero muestra que no estás solo y que tu cambio puede ayudar a quien tienes cerca.',
+    practice: 'Cuéntale a una persona de confianza que llevas días sin fumar y pídele que te pregunte cómo vas.',
+    src: 'Christakis y Fowler, 2008 (NEJM)', url: 'https://pubmed.ncbi.nlm.nih.gov/18499567/' },
+  { id: 'h40', area: 'social', min: 21 * D, icon: '👫', ev: 'limitada',
+    title: 'En pareja: dejarlo juntos pesa mucho',
+    body: 'Estudios observacionales encuentran que quien tiene una pareja que ya dejó de fumar tiene bastantes más probabilidades de dejarlo con éxito (en una revisión se citan multiplicadores de 7 a 8), y que vivir con una persona que sigue fumando lo dificulta. En un programa para parejas, el 58 % dejó de fumar frente al 38 % del grupo de comparación. Los resultados de los ensayos que solo aumentan el apoyo de la pareja son más modestos, así que la clave es acordar reglas concretas, no solo «apoyarse».',
+    practice: 'Acordad hoy tres reglas: dónde no se fuma en casa, qué hacer cuando uno tiene un antojo y cómo se pide ayuda sin discutir.',
+    src: 'Smoking cessation – better together (cohorte retrospectiva)', url: 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10194048/' },
+  { id: 'h41', area: 'social', min: 60 * D, icon: '🪪', ev: 'limitada',
+    title: 'Identidad: de «fumador» a «persona libre»',
+    body: 'Estudios cualitativos describen que muchos exfumadores viven el dejarlo como una pérdida (el ritual, el grupo del descanso, la imagen de uno mismo) y que algunas recaídas buscan recuperar esa identidad social. A la vez, los estudios que siguen a exfumadores en el tiempo apuntan a que pasar a verse como «no fumador» es una pieza clave para mantenerse. Por eso conviene construir activamente quién eres ahora, y no solo dejar de hacer algo.',
+    practice: 'Completa la frase «Ahora soy alguien que…» con tres cosas que sí haces: caminar, cocinar, cuidar tu voz, estar presente.',
+    src: 'Estudios cualitativos sobre recaída e identidad', url: 'https://sciencedaily.com/releases/2018/07/180705113938.htm' },
+  { id: 'h42', area: 'social', min: 45 * D, icon: '🥂', ev: 'practica',
+    title: 'Reuniones, alcohol y gente que fuma: cómo prepararte',
+    body: 'Los relatos de recaída señalan siempre lo mismo: estar con otras personas que fuman, la relajación social del descanso y, sobre todo, el alcohol. No significa que debas aislarte, sino anticiparlo: la mayoría de las recaídas sociales se ven venir. Con un plan sencillo (qué vas a decir, con quién te sitúas, cuándo te vas) la reunión deja de ser una prueba y vuelve a ser un plan agradable.',
+    practice: 'Antes de la próxima reunión, escribe tu frase: «Gracias, estoy sin fumar y me encuentro genial.» Y decide cuánto te quedas.',
+    src: 'Relatos de recaída (Universidad de Oxford, HealthTalk)', url: 'https://hexi.ox.ac.uk/giving-smoking/reflecting-on-relapses' },
+  { id: 'h43', area: 'social', min: 90 * D, icon: '🌱', ev: 'limitada',
+    title: 'Ejemplo para quienes te miran',
+    body: 'Los estudios observacionales sobre familias coinciden en que los hijos de personas que fuman tienen más probabilidades de fumar, y que verte sin fumar protege: se ha visto que cuanto antes deja de fumar un padre o una madre, mejor es el efecto, sobre todo si es antes de los 9 años del hijo. También importan hablar con los jóvenes y marcar expectativas claras. Eso vale para hijos, sobrinos o los chicos de tu iglesia o club.',
+    practice: 'Si hay jóvenes cerca, cuéntales por qué lo dejaste con una frase breve, sin sermón.',
+    src: 'Estudios observacionales sobre tabaquismo de los padres' },
 ];
 
 /** «Qué pasa por dentro»: explicación del mecanismo de cada ficha. */
@@ -249,6 +275,11 @@ const WHY = {
   h36: 'La nicotina provoca subidas y bajadas de dopamina: cuando baja, aparece la tensión que el siguiente cigarrillo alivia, y eso se vive como calma. Al dejarla, el cerebro deja de depender de ese ciclo y el ánimo se estabiliza con las semanas.',
   h37: 'El monóxido de carbono y la nicotina reducen el oxígeno y el riego que llegan a la placenta, por lo que el bebé recibe menos para crecer. Dejarlo restituye ese suministro desde ese momento.',
   h38: 'Casi todo lo que otros perciben viene del humo adherido y de los efectos en dientes y piel. Al dejarlo, esas señales desaparecen con los días y las semanas.',
+  h39: 'Las conductas se imitan y se negocian en grupo: cuando alguien cercano deja de fumar cambia lo que es normal en el grupo, desaparecen las pausas compartidas y la presión social empuja hacia no fumar.',
+  h40: 'En pareja comparten hogar, rutinas y gatillos. Si ambos cambian a la vez, los gatillos desaparecen para los dos; si uno sigue fumando, el humo y la rutina compartida mantienen el recuerdo del hábito.',
+  h41: 'El hábito se apoya en quién eres para los demás y para ti. Cuando esa identidad cambia, el cerebro deja de tratar el tabaco como parte de ti y baja el riesgo de recaída por «echarlo de menos».',
+  h42: 'El alcohol baja la guardia del autocontrol y, junto con el ambiente social y el olor del humo, activa los recuerdos asociados al cigarro. Anticipar esas situaciones permite sustituir la respuesta automática por otra planificada.',
+  h43: 'Los niños aprenden por imitación: ver a un adulto cercano sin fumar hace que no vean el tabaco como algo normal ni como una forma de afrontar el estrés.',
   h34: 'El tabaco reduce el riego de la encía y debilita la defensa frente a las bacterias, lo que favorece la pérdida de hueso y el fallo de los tratamientos. Dejarlo mejora la cicatrización y la respuesta a la limpieza profunda.',
 };
 for (const h of HEALTH) if (WHY[h.id]) h.why = WHY[h.id];
