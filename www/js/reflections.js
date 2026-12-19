@@ -3,6 +3,7 @@
 import { VERSES } from './verses.js';
 import { HEALTH } from './health.js';
 import { VOICES } from './voices.js';
+import { FE_MORE } from './fe-more.js';
 
 export const EVIDENCE = {
   solida:      'Evidencia sólida',
@@ -78,6 +79,7 @@ export const FE = [
   { id: 'f58', v: 'ro15_13', title: 'Esperanza que desborda', body: 'Pablo desea que el Dios de esperanza llene de gozo y paz, hasta abundar en esperanza. No se trata de aguantar con los dientes apretados, sino de mirar adelante con ligereza.', practice: 'Escribe una cosa que esperas con ilusión para los próximos seis meses.' },
   { id: 'f59', v: 'jn1_4_4', title: 'Mayor es el que está en ti', body: 'Juan recuerda que «mayor es el que está en vosotros que el que está en el mundo». Llegas al tercer mes sabiendo que el antojo es una ola, y que no estás solo para enfrentarla.', practice: 'Hoy da gracias por los tres meses de camino y pide que Dios te siga acompañando.' },
 ];
+FE.push(...FE_MORE);
 
 /* ---------- Mente ---------- */
 // Orden de uso: 0–6 primera semana (mediodía), 7–13 segunda semana (noche), 14–51 un día sí y otro no desde el día 15 (hasta el día ~89 sin repetir).

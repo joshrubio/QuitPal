@@ -235,5 +235,217 @@ export const VERSES = {
   "jn1_4_4": {
     "ref": "1 Juan 4:4",
     "text": "Hijitos, vosotros sois de Dios, y los habéis vencido; porque el que en vosotros está, es mayor que el que está en el mundo."
+  },
+  "mi7_8": {
+    "ref": "Miqueas 7:8",
+    "text": "Tú, enemiga mía, no te huelgues de mí: porque aunque caí, he de levantarme; aunque more en tinieblas, Jehová será mi luz."
+  },
+  "jon3_1": {
+    "ref": "Jonás 3:1-2",
+    "text": "Y fué palabra de Jehová segunda vez á Jonás, diciendo: Levántate, y ve á Nínive, aquella gran ciudad, y publica en ella el pregón que yo te diré."
+  },
+  "jn21_15": {
+    "ref": "Juan 21:15-17",
+    "text": "Y cuando hubieron comido, Jesús dijo á Simón Pedro: Simón, hijo de Jonás, ¿me amas más que estos? Dícele; Sí Señor: tú sabes que te amo. Dícele: Apacienta mis corderos. Vuélvele á decir la segunda vez: Simón, hijo de Jonás, ¿me amas? Respóndele: Sí, Señor: tú sabes que te amo. Dícele: Apacienta mis ovejas. Dícele la tercera vez: Simón, hijo de Jonás, ¿me amas? Entristecióse Pedro de que le dijese la tercera vez: ¿Me amas? y dícele: Señor, tú sabes todas las cosas; tú sabes que te amo. Dícele Jesús: Apacienta mis ovejas."
+  },
+  "lc22_32": {
+    "ref": "Lucas 22:31-32",
+    "text": "Dijo también el Señor: Simón, Simón, he aquí Satanás os ha pedido para zarandaros como á trigo; Mas yo he rogado por ti que tu fe no falte: y tú, una vez vuelto, confirma á tus hermanos."
+  },
+  "heb4_16": {
+    "ref": "Hebreos 4:15-16",
+    "text": "Porque no tenemos un Pontífice que no se pueda compadecer de nuestras flaquezas; mas tentado en todo según nuestra semejanza, pero sin pecado. Lleguémonos pues confiadamente al trono de la gracia, para alcanzar misericordia, y hallar gracia para el oportuno socorro."
+  },
+  "sal34_18": {
+    "ref": "Salmo 34:18",
+    "text": "Cercano está Jehová á los quebrantados de corazón; Y salvará á los contritos de espíritu."
+  },
+  "sal30_5": {
+    "ref": "Salmo 30:5",
+    "text": "Porque un momento será su furor; Mas en su voluntad está la vida: Por la tarde durará el lloró, Y á la mañana vendrá la alegría."
+  },
+  "is43_18": {
+    "ref": "Isaías 43:18-19",
+    "text": "No os acordéis de las cosas pasadas, ni traigáis á memoria las cosas antiguas. He aquí que yo hago cosa nueva: presto saldrá á luz: ¿no la sabréis? Otra vez pondré camino en el desierto, y ríos en la soledad."
+  },
+  "sal147_3": {
+    "ref": "Salmo 147:3",
+    "text": "El sana á los quebrantados de corazón, Y liga sus heridas."
+  },
+  "pe1_2_9": {
+    "ref": "1 Pedro 2:9",
+    "text": "Mas vosotros sois linaje escogido, real sacerdocio, gente santa, pueblo adquirido, para que anunciéis las virtudes de aquel que os ha llamado de las tinieblas á su luz admirable."
+  },
+  "ef2_10": {
+    "ref": "Efesios 2:10",
+    "text": "Porque somos hechura suya, criados en Cristo Jesús para buenas obras, las cuales Dios preparó para que anduviésemos en ellas."
+  },
+  "jn1_3_1": {
+    "ref": "1 Juan 3:1",
+    "text": "Mirad cuál amor nos ha dado el Padre, que seamos llamados hijos de Dios: por esto el mundo no nos conoce, porque no le conoce á él."
+  },
+  "ro8_37": {
+    "ref": "Romanos 8:37",
+    "text": "Antes, en todas estas cosas hacemos más que vencer por medio de aquel que nos amó."
+  },
+  "rey1_19_5": {
+    "ref": "1 Reyes 19:5-8",
+    "text": "Y echándose debajo del enebro, quedóse dormido: y he aquí luego un ángel que le tocó, y le dijo: Levántate, come. Entonces él miró, y he aquí á su cabecera una torta cocida sobre las ascuas, y un vaso de agua: y comió y bebió, y volvióse á dormir. Y volviendo el ángel de Jehová la segunda vez, tocóle, diciendo: Levántate, come: porque gran camino te resta. Levantóse pues, y comió y bebió; y caminó con la fortaleza de aquella comida cuarenta días y cuarenta noches, hasta el monte de Dios, Horeb."
+  },
+  "sal23_1": {
+    "ref": "Salmo 23:1-3",
+    "text": "Jehová es mi pastor; nada me faltará. En lugares de delicados pastos me hará yacer: Junto á aguas de reposo me pastoreará. Confortará mi alma; Guiárame por sendas de justicia por amor de su nombre."
+  },
+  "jn14_27": {
+    "ref": "Juan 14:27",
+    "text": "La paz os dejo, mi paz os doy: no como el mundo la da, yo os la doy. No se turbe vuestro corazón, ni tenga miedo."
+  },
+  "sal62_1": {
+    "ref": "Salmo 62:1-2",
+    "text": "En Dios solamente está acallada mi alma: De él viene mi salud. El solamente es mi fuerte, y mi salud; Es mi refugio, no resbalaré mucho."
+  },
+  "jl2_25": {
+    "ref": "Joel 2:25-26",
+    "text": "Y os restituiré los años que comió la oruga, la langosta, el pulgón, y el revoltón; mi grande ejército que envié contra vosotros. Y comeréis hasta saciaros, y alabaréis el nombre de Jehová vuestro Dios, el cual hizo maravillas con vosotros: y nunca jamás será mi pueblo avergonzado."
+  },
+  "sal90_12": {
+    "ref": "Salmo 90:12",
+    "text": "Enséñanos de tal modo á contar nuestros días, Que traigamos al corazón sabiduría."
+  },
+  "ec3_1": {
+    "ref": "Eclesiastés 3:1",
+    "text": "Para todas las cosas hay sazón, y todo lo que se quiere debajo del cielo, tiene su tiempo:"
+  },
+  "fil4_8": {
+    "ref": "Filipenses 4:8",
+    "text": "Por lo demás, hermanos, todo lo que es verdadero, todo lo honesto, todo lo justo, todo lo puro, todo lo amable, todo lo que es de buen nombre; si hay virtud alguna, si alguna alabanza, en esto pensad."
+  },
+  "pr4_23": {
+    "ref": "Proverbios 4:23",
+    "text": "Sobre toda cosa guardada guarda tu corazón; Porque de él mana la vida."
+  },
+  "sal139_23": {
+    "ref": "Salmo 139:23-24",
+    "text": "Examíname, oh Dios, y conoce mi corazón: Pruébame y reconoce mis pensamientos: Y ve si hay en mí camino de perversidad, Y guíame en el camino eterno."
+  },
+  "mr9_24": {
+    "ref": "Marcos 9:23-24",
+    "text": "Y Jesús le dijo: Si puedes creer, al que cree todo es posible. Y luego el padre del muchacho dijo clamando: Creo, ayuda mi incredulidad."
+  },
+  "sal42_5": {
+    "ref": "Salmo 42:5",
+    "text": "¿Por qué te abates, oh alma mía, Y te conturbas en mí? Espera á Dios; porque aun le tengo de alabar Por las saludes de su presencia."
+  },
+  "col4_14": {
+    "ref": "Colosenses 4:14",
+    "text": "Os saluda Lucas, el médico amado, y Demas."
+  },
+  "ga5_16": {
+    "ref": "Gálatas 5:16",
+    "text": "Digo pues: Andad en el Espíritu, y no satisfagáis la concupiscencia de la carne."
+  },
+  "ex14_14": {
+    "ref": "Éxodo 14:13-14",
+    "text": "Y Moisés dijo al pueblo: No temáis; estaos quedos, y ved la salud de Jehová, que él hará hoy con vosotros; porque los Egipcios que hoy habéis visto, nunca más para siempre los veréis. Jehová peleará por vosotros, y vosotros estaréis quedos."
+  },
+  "dt31_6": {
+    "ref": "Deuteronomio 31:6",
+    "text": "Esforzaos y cobrad ánimo; no temáis, ni tengáis miedo de ellos: que Jehová tu Dios es el que va contigo: no te dejará ni te desamparará."
+  },
+  "jue6_12": {
+    "ref": "Jueces 6:12",
+    "text": "Y el ángel de Jehová se le apareció, y díjole: Jehová es contigo, varón esforzado."
+  },
+  "neh4_6": {
+    "ref": "Nehemías 4:6",
+    "text": "Edificamos pues el muro, y toda la muralla fué junta hasta su mitad: y el pueblo tuvo ánimo para obrar."
+  },
+  "mr10_51": {
+    "ref": "Marcos 10:51-52",
+    "text": "Y respondiendo Jesús, le dice: ¿Qué quieres que te haga? Y el ciego le dice: Maestro, que cobre la vista. Y Jesús le dijo: Ve, tu fe te ha salvado. Y luego cobró la vista, y seguía á Jesús en el camino."
+  },
+  "ro12_2": {
+    "ref": "Romanos 12:2",
+    "text": "Y no os conforméis á este siglo; mas reformaos por la renovación de vuestro entendimiento, para que experimentéis cuál sea la buena voluntad de Dios, agradable y perfecta."
+  },
+  "sal121_1": {
+    "ref": "Salmo 121:1-2",
+    "text": "Alzaré mis ojos á los montes, De donde vendrá mi socorro. Mi socorro viene de Jehová, Que hizo los cielos y la tierra."
+  },
+  "sal23_4": {
+    "ref": "Salmo 23:4",
+    "text": "Aunque ande en valle de sombra de muerte, No temeré mal alguno; porque tú estarás conmigo: Tu vara y tu cayado me infundirán aliento."
+  },
+  "lc16_10": {
+    "ref": "Lucas 16:10",
+    "text": "El que es fiel en lo muy poco, también en lo más es fiel: y el que en lo muy poco es injusto, también en lo más es injusto."
+  },
+  "ef5_16": {
+    "ref": "Efesios 5:15-16",
+    "text": "Mirad, pues, cómo andéis avisadamente; no como necios, mas como sabios; Redimiendo el tiempo, porque los días son malos."
+  },
+  "mr2_27": {
+    "ref": "Marcos 2:27",
+    "text": "También les dijo: El sábado por causa del hombre es hecho; no el hombre por causa del sábado."
+  },
+  "mt4_4": {
+    "ref": "Mateo 4:4",
+    "text": "Mas él respondiendo, dijo: Escrito está: No con solo el pan vivirá el hombre, mas con toda palabra que sale de la boca de Dios."
+  },
+  "sal4_8": {
+    "ref": "Salmo 4:8",
+    "text": "En paz me acostaré, y asimismo dormiré; Porque solo tú, Jehová, me harás estar confiado."
+  },
+  "ro5_3": {
+    "ref": "Romanos 5:3-5",
+    "text": "Y no sólo esto, mas aun nos gloriamos en las tribulaciones, sabiendo que la tribulación produce paciencia; Y la paciencia, prueba; y la prueba, esperanza; Y la esperanza no avergüenza; porque el amor de Dios está derramado en nuestros corazones por el Espíritu Santo que nos es dado."
+  },
+  "co2_1_3": {
+    "ref": "2 Corintios 1:3-4",
+    "text": "Bendito sea el Dios y Padre del Señor Jesucristo, el Padre de misericordias, y el Dios de toda consolación, El cual nos consuela en todas nuestras tribulaciones, para que podamos también nosotros consolar á los que están en cualquiera angustia, con la consolación con que nosotros somos consolados de Dios."
+  },
+  "p1_5_6": {
+    "ref": "1 Pedro 5:6",
+    "text": "Humillaos pues bajo la poderosa mano de Dios, para que él os ensalce cuando fuere tiempo;"
+  },
+  "stg5_16": {
+    "ref": "Santiago 5:16",
+    "text": "Confesaos vuestras faltas unos á otros, y rogad los unos por los otros, para que seáis sanos; la oración del justo, obrando eficazmente, puede mucho."
+  },
+  "ga6_1": {
+    "ref": "Gálatas 6:1",
+    "text": "Hermanos, si alguno fuere tomado en alguna falta, vosotros que sois espirituales, restaurad al tal con el espíritu de mansedumbre; considerándote á ti mismo, porque tú no seas también tentado."
+  },
+  "pr28_13": {
+    "ref": "Proverbios 28:13",
+    "text": "El que encubre sus pecados, no prosperará: Mas el que los confiesa y se aparta, alcanzará misericordia."
+  },
+  "jn16_33": {
+    "ref": "Juan 16:33",
+    "text": "Estas cosas os he hablado, para que en mí tengáis paz. En el mundo tendréis aflicción: mas confiad, yo he vencido al mundo."
+  },
+  "is30_15": {
+    "ref": "Isaías 30:15",
+    "text": "Porque así dijo el Señor Jehová, el Santo de Israel: En descanso y en reposo seréis salvos; en quietud y en confianza será vuestra fortaleza. Y no quisisteis,"
+  },
+  "sal16_11": {
+    "ref": "Salmo 16:11",
+    "text": "Me mostrarás la senda de la vida: Hartura de alegrías hay con tu rostro; Deleites en tu diestra para siempre."
+  },
+  "sal37_7": {
+    "ref": "Salmo 37:7",
+    "text": "Calla á Jehová, y espera en él: No te alteres con motivo del que prospera en su camino, Por el hombre que hace maldades."
+  },
+  "zac4_6": {
+    "ref": "Zacarías 4:6",
+    "text": "Entonces respondió y hablóme, diciendo: Esta es palabra de Jehová á Zorobabel, en que se dice: No con ejército, ni con fuerza, sino con mi espíritu, ha dicho Jehová de los ejércitos."
+  },
+  "sal119_10": {
+    "ref": "Salmo 119:10-11",
+    "text": "Con todo mi corazón te he buscado: No me dejes divagar de tus mandamientos. En mi corazón he guardado tus dichos, Para no pecar contra ti."
+  },
+  "lc15_17": {
+    "ref": "Lucas 15:17-20",
+    "text": "Y volviendo en sí, dijo: ¡Cuántos jornaleros en casa de mi padre tienen abundancia de pan, y yo aquí perezco de hambre! Me levantaré, é iré á mi padre, y le diré: Padre, he pecado contra el cielo y contra ti; Ya no soy digno de ser llamado tu hijo; hazme como á uno de tus jornaleros. Y levantándose, vino á su padre. Y como aun estuviese lejos, viólo su padre, y fué movido á misericordia, y corrió, y echóse sobre su cuello, y besóle."
   }
 };
