@@ -1,4 +1,4 @@
-# Aire — dejar de fumar, con logros
+# QuitPal — dejar de fumar, con logros
 
 App gamificada para dejar de fumar, centrada en las primeras horas, días y semanas (las más difíciles). Funciona sin cuenta ni servidor: los datos viven solo en tu móvil.
 
@@ -18,7 +18,7 @@ Los datos de salud son orientativos y la app no sustituye el consejo médico.
 
 ## Instalar en el móvil (Android)
 
-1. Abre en el móvil: `https://github.com/joshrubio/aire/releases/latest/download/Aire.apk`
+1. Abre en el móvil: `https://github.com/joshrubio/aire/releases/latest/download/QuitPal.apk`
 2. Permite instalar apps desde el navegador cuando Android lo pida.
 3. Cada `git push` a `main` compila un APK nuevo y reemplaza el de esa URL. La app te avisa en Inicio cuando hay una versión nueva; basta descargarla e instalarla encima (se conservan tus datos).
 
@@ -42,7 +42,7 @@ La app es HTML/CSS/JS plano en `www/` (sin bundler), empaquetada con [Capacitor]
 
 ## Compilación en GitHub Actions
 
-El workflow `Build APK` ejecuta los tests, compila el APK firmado y lo publica en el release `latest` como `Aire.apk`. Secretos necesarios en el repo (Settings → Secrets → Actions):
+El workflow `Build APK` ejecuta los tests, compila el APK firmado y lo publica en el release `latest` como `QuitPal.apk`. Secretos necesarios en el repo (Settings → Secrets → Actions):
 
 - `KEYSTORE_BASE64`: el `.jks` en base64
 - `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`

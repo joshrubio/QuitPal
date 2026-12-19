@@ -216,7 +216,7 @@ const KIND_LABEL = { health: 'salud', psych: 'mente', grit: 'resistencia' };
 
 function acc(key, title, body, { open = false, hint = '', cls = '' } = {}) {
   const isOpen = key in accState ? accState[key] : open;
-  return `<details class="acc ${cls}" data-acc="${key}" ${isOpen ? 'open' : ''}><summary>${title}${hint ? `<span class="sum-sub">${hint}</span>` : ''}</summary><div class="in">${body}</div></details>`;
+  return `<div class="acc ${cls}${isOpen ? ' open' : ''}" data-acc="${key}"><button type="button" class="acc-h" aria-expanded="${isOpen}">${title}${hint ? `<span class="sum-sub">${hint}</span>` : ''}</button><div class="in">${body}</div></div>`;
 }
 
 function seg(key, items, cur) {
@@ -254,7 +254,7 @@ function render() {
 function bindShell() {
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.sub.split(':'); sub[k] = v; keepScroll(); });
-  document.querySelectorAll('details[data-acc]').forEach(d => { d.ontoggle = () => { accState[d.dataset.acc] = d.open; }; });
+  document.querySelectorAll('.acc[data-acc]').forEach(d => { d.querySelector('.acc-h').onclick = e => { const o = d.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); accState[d.dataset.acc] = o; }; });
   document.querySelectorAll('[data-demoday]').forEach(b => b.onclick = () => { demoDay = +b.dataset.demoday; S.enterDemo(demoState(demoDay, Date.now(), demoFaith)); keepScroll(); });
   on('demo-exit', exitDemoMode);
   on('sos', openSos);
@@ -846,7 +846,7 @@ const bindView = {
     on('export', () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([S.exportJson()], { type: 'application/json' }));
-      a.download = `aire-copia-${E.dateKey(Date.now())}.json`; a.click();
+      a.download = `quitpal-copia-${E.dateKey(Date.now())}.json`; a.click();
     });
     on('import', () => {
       const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json';
@@ -872,7 +872,7 @@ const bindView = {
 function obSlides() {
   const perDay = E.dailySaving({ cigsPerDay: 20, packSize: 20, packPrice: 6 });
   return [
-    { theme: 'lime', em: '🫁', title: 'Bienvenido a Aire', text: 'Dejar de fumar como una aventura: una cuenta atrás, logros y un personaje que evoluciona contigo.',
+    { theme: 'lime', em: '🫁', title: 'Bienvenido a QuitPal', text: 'Dejar de fumar como una aventura: una cuenta atrás, logros y un personaje que evoluciona contigo.',
       opts: [['⏱️', 'Cuenta atrás en vivo', 'Cada minuto sin fumar suma'], ['🏆', 'Logros y niveles', 'Desde los primeros 10 minutos'], ['🧍', 'Un personaje que mejora', 'Crece con cada día sin humo']] },
     { theme: 'blue', em: '🫀', title: 'Tu cuerpo empieza a sanar enseguida', text: 'No hay que esperar meses: hay hitos desde los primeros minutos.',
       opts: [['❤️', '20 minutos', 'Pulso y tensión bajan'], ['🩸', '12 horas', 'Sangre sin monóxido'], ['👃', '2 días', 'Olfato y gusto mejoran'], ['🧠', '3 semanas', 'Fin de la dependencia física'], ['🧬', '66 días', 'El hábito deja de mandar']] },
@@ -934,7 +934,7 @@ function renderOnboarding() {
 function renderSetup() {
   const now = Date.now();
   $app.innerHTML = `<div class="setup">
-    <h1>🫁 Aire</h1>
+    <h1>🫁 QuitPal</h1>
     <p class="sub">Tu cuenta atrás hacia la libertad, con logros desde el primer minuto. Tu cuerpo empieza a recuperarse a los 20 minutos: vamos a celebrarlo.</p>
     <section class="card">
       <div class="grid2">

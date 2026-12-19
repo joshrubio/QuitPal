@@ -75,16 +75,16 @@ jobs:
       - name: Preparar release
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/Aire.apk
+          cp android/app/build/outputs/apk/release/app-release.apk dist/QuitPal.apk
 
       - name: Publicar en el release "latest"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest dist/Aire.apk \
-            --title "Aire (build ${{ github.run_number }})" \
+          gh release create latest dist/QuitPal.apk \
+            --title "QuitPal (build ${{ github.run_number }})" \
             --notes "build: ${{ github.run_number }}
           commit: ${{ github.sha }}
-          Descarga Aire.apk e instálalo en tu móvil. Se actualiza solo con cada push." \
+          Descarga QuitPal.apk e instálalo en tu móvil. Se actualiza solo con cada push." \
             --target ${{ github.sha }} --latest

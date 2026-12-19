@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Aire</string>
-    <string name="title_activity_main">Aire</string>
+    <string name="app_name">QuitPal</string>
+    <string name="title_activity_main">QuitPal</string>
     <string name="package_name">app.aire.dejardefumar</string>
     <string name="custom_url_scheme">app.aire.dejardefumar</string>
 </resources>
