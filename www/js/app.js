@@ -1687,6 +1687,7 @@ startLoop();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { stopLoop(); return; }
   lastCheck = Date.now(); checkProgress();
+  if (!updateInfo && buildInfo) checkUpdate(buildInfo).then(u => { if (u && !updateInfo) { updateInfo = u; if (!sosSession) render(false, true); } });
   if (!sosSession) render(true);
   startLoop();
   rescheduleAll();

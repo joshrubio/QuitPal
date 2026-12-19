@@ -49,7 +49,7 @@ export async function checkUpdate(info) {
   const KEY = 'qs_upd_v1', now = Date.now();
   try {
     const c = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (c && c.build === info.build && now - c.t < 6 * 3600000) return c.res;
+    if (c && c.build === info.build && now - c.t < (c.res ? 6 * 3600000 : 15 * 60000)) return c.res;
   } catch { /* sin caché */ }
   const res = await fetchUpdate(info);
   try { localStorage.setItem(KEY, JSON.stringify({ t: now, build: info.build, res })); } catch { /* lleno */ }
