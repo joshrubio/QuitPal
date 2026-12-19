@@ -199,7 +199,7 @@ nav button.on i { filter: none; }
 /* herramientas de antojo (última pantalla del Wrapped) */
 .sos-top { display: flex; justify-content: space-between; align-items: center; }
 .timer { font-size: 54px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; margin: 6px 0; letter-spacing: -.03em; }
-.breath { width: 170px; height: 170px; margin: 12px auto; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e5f3a8, var(--lime) 70%); display: grid; place-items: center; font-size: 20px; font-weight: 900; color: var(--ink); transition: transform 4s ease-in-out; box-shadow: 0 0 50px rgba(184, 214, 90, .45); }
+.breath { width: 170px; height: 170px; margin: 46px auto 48px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e5f3a8, var(--lime) 70%); display: grid; place-items: center; font-size: 20px; font-weight: 900; color: var(--ink); transition: transform 4s ease-in-out; box-shadow: 0 0 50px rgba(184, 214, 90, .45); }
 .tipcard { background: #2a2820; color: var(--on-ink); border-radius: 20px; padding: 16px; text-align: center; font-size: 16px; line-height: 1.5; min-height: 80px; display: grid; place-items: center; cursor: pointer; width: 100%; }
 .dist { text-align: left; font-size: 14px; padding: 7px 0; }
 .setup h1 { font-size: 30px; margin: 14px 0 4px; }
