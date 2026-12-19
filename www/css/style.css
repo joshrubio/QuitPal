@@ -129,7 +129,7 @@ a { color: var(--blue); }
 .acc[open] > summary::after { transform: rotate(90deg); }
 .acc > .in { padding: 0 16px 16px; }
 .acc .sum-sub { font-weight: 600; color: var(--mute); font-size: 12px; margin-left: 4px; }
-.acc.mini { background: none; border: 0; margin: 6px 0 0; }
+.acc.mini { background: none; border: 0; margin: 6px 0 0; overflow: visible; border-radius: 0; }
 .acc.mini > summary { padding: 6px 0; font-size: 13px; font-weight: 700; }
 .acc.mini > .in { padding: 0; }
 
