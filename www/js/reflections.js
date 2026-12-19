@@ -153,53 +153,106 @@ for (let i = 0; i < Math.max(HEALTH_SORTED.length, VOICES_K.length); i++) {
 export const EXTRA_BY_ID = Object.fromEntries(EXTRA.map(e => [e.id, e]));
 
 /* ---------- Plan diario ---------- */
+// Más contenido cuando más riesgo hay: 3 al día los primeros 21 días (pico físico y zona de recaída: semanas 2-3),
+// 2 al día hasta el día 42, 1 al día después. Tras una recaída el plan vuelve a empezar desde el día 0.
 export const SLOT_TIMES = {
-  3: [[8, 30], [14, 0], [21, 30]], // primera semana
-  2: [[9, 0], [21, 0]],            // segunda semana
-  1: [[20, 30]],                   // después
+  3: [[8, 30], [14, 0], [21, 30]],
+  2: [[9, 0], [21, 0]],
+  1: [[20, 30]],
 };
 
-export function slotCount(day) { return day < 7 ? 3 : day < 14 ? 2 : 1; }
+export function slotCount(day) { return day < 21 ? 3 : day < 42 ? 2 : 1; }
 
-/** Entrada correspondiente al día (0 = día en que dejas de fumar) y hueco; `faith` false sustituye fe por mente. */
-export function reflectionFor(day, slot, faith = true) {
-  let kind, idx;
-  if (!faith && day >= 14) {
-    const n = day - 14; // sin fe: una de mente o de salud/voces cada día, todas antes de repetir
-    if (n % 3 === 2) return extraFor(Math.floor(n / 3));
-    return withVerse({ ...MENTE[(n - Math.floor((n + 1) / 3)) % MENTE.length], kind: 'mente' });
-  }
-  if (day < 7) {
-    if (slot === 1) { kind = 'mente'; idx = day; }
-    else { kind = 'fe'; idx = day * 2 + (slot === 0 ? 0 : 1); }
-  } else if (day < 14) {
-    if (slot === 0) { kind = 'fe'; idx = 14 + (day - 7); }
-    else { kind = 'mente'; idx = 7 + (day - 7); }
-  } else {
-    const n = day - 14;
-    if (n % 2 === 0) { kind = 'fe'; idx = 21 + ((n / 2) % (FE.length - 21)); }
-    else {
-      const i = (n - 1) / 2;
-      if (i % 3 === 2) return extraFor(Math.floor(i / 3));
-      kind = 'mente'; idx = 14 + ((i - Math.floor((i + 1) / 3)) % (MENTE.length - 14));
-    }
-  }
-  if (kind === 'fe' && !faith) {
-    kind = 'mente';
-    idx = (14 + day * 3 + slot) % MENTE.length;
-  }
-  const entry = kind === 'fe' ? FE[idx] : MENTE[idx];
-  return withVerse({ ...entry, kind });
+/** Tipos de contenido de cada hueco del día (con fe). El resto de tipos se sustituyen si la fe está desactivada. */
+function slotTypes(day) {
+  if (day < 7) return ['fe', 'mente', 'fe'];
+  if (day < 21) return ['fe', 'mente', 'extra'];
+  if (day < 42) return day % 2 === 0 ? ['fe', 'extra'] : ['mente', 'fe'];
+  return [['fe', 'mente', 'fe', 'extra'][day % 4]];
 }
 
-function extraFor(k) { return { ...EXTRA[k % EXTRA.length] }; }
+// Sin fe, los huecos de fe se reparten entre mente y salud/voces.
+function typesFor(day, faith, feCounter) {
+  const t = slotTypes(day);
+  if (faith) return t;
+  let c = feCounter;
+  return t.map(x => (x === 'fe' ? (c++ % 5 % 2 === 0 ? 'extra' : 'mente') : x));
+}
+
+// Contadores acumulados por tipo al empezar cada día (para no repetir contenido y poder continuar tras una recaída).
+const _cum = { true: [{ fe: 0, mente: 0, extra: 0 }], false: [{ fe: 0, mente: 0, extra: 0 }] };
+function countsAt(day, faith) {
+  const arr = _cum[faith ? 'true' : 'false'];
+  while (arr.length <= day) {
+    const d = arr.length - 1, prev = arr[d], next = { ...prev };
+    typesFor(d, faith, faith ? 0 : feSlotsBefore(d)).forEach(t => { next[t]++; });
+    // en el modo sin fe el contador de «huecos de fe» es el total de huecos de fe del plan original
+    arr.push(next);
+  }
+  return arr[day];
+}
+
+// El modo sin fe necesita saber cuántos huecos de fe ha habido: se lleva aparte.
+const _feSlots = [0];
+function feSlotsBefore(day) {
+  while (_feSlots.length <= day) { const d = _feSlots.length - 1; _feSlots.push(_feSlots[d] + slotTypes(d).filter(x => x === 'fe').length); }
+  return _feSlots[day];
+}
+
+// Contenido pensado para los primeros 3 días tras una recaída.
+const RETURN_FAITH = ['m50', 'f10', 'm45', 'f60', 'm10', 'f62', 'm06', 'f14', 'm02'];
+const RETURN_PLAIN = ['m50', 'm45', 'm09', 'm21', 'm06', 'm02', 'm19', 'm26', 'm31'];
+
+// Orden de las entradas de salud y voces según cuándo tienen sentido (días sin fumar).
+const EXTRA_SORTED = EXTRA.map((e, i) => ({ e, avail: e.kind === 'salud' ? Math.min(21, Math.max(e.quiet ? 14 : 0, e.min / 1440)) : 0 }))
+  .sort((a, b) => a.avail - b.avail);
+
+function extraAt(j, day) {
+  let item = EXTRA_SORTED[j % EXTRA_SORTED.length];
+  if (item.avail > day) {
+    const pool = EXTRA_SORTED.filter(x => x.avail <= day);
+    item = pool[j % pool.length];
+  }
+  return { ...item.e };
+}
+
+const BY_ID = {};
+function byId(id) { if (!BY_ID[id]) BY_ID[id] = FE.find(x => x.id === id) || MENTE.find(x => x.id === id); return BY_ID[id]; }
+
+/** Lo ya consumido en rachas anteriores (cada intento ocupa tantos huecos como días duró). */
+function priorOffsets(attempts, faith) {
+  const o = { fe: 0, mente: 0, extra: 0 };
+  for (const a of attempts || []) {
+    const c = countsAt(Math.min(Math.ceil((a.ms || 0) / 86400000), 3000), faith);
+    o.fe += c.fe; o.mente += c.mente; o.extra += c.extra;
+  }
+  return o;
+}
+
+/** Entrada correspondiente al día (0 = día en que dejas de fumar) y hueco. `attempts`: rachas anteriores (recaídas). */
+export function reflectionFor(day, slot, faith = true, attempts = []) {
+  if (attempts.length && day < 3) {
+    const list = faith ? RETURN_FAITH : RETURN_PLAIN;
+    const e = byId(list[day * 3 + slot]);
+    if (e) return withVerse({ ...e, kind: e.id.startsWith('f') ? 'fe' : 'mente' });
+  }
+  const types = typesFor(day, faith, faith ? 0 : feSlotsBefore(day));
+  const type = types[slot];
+  const cnt = countsAt(day, faith), prior = priorOffsets(attempts, faith);
+  const before = { ...cnt };
+  for (let k = 0; k < slot; k++) before[types[k]]++;
+  const n = before[type] + prior[type];
+  if (type === 'extra') return extraAt(n, day);
+  if (type === 'fe') return withVerse({ ...FE[n % FE.length], kind: 'fe' });
+  return withVerse({ ...MENTE[n % MENTE.length], kind: 'mente' });
+}
 
 function withVerse(e) {
   return e.v ? { ...e, verse: VERSES[e.v] } : e;
 }
 
 /** Hoy: hueco(s) con su hora local para un día calendario `date` y el inicio de racha `quitAt`. */
-export function slotsForDate(date, quitAt, faith = true) {
+export function slotsForDate(date, quitAt, faith = true, attempts = []) {
   const startDay = new Date(quitAt); startDay.setHours(0, 0, 0, 0);
   const d0 = new Date(date); d0.setHours(0, 0, 0, 0);
   const day = Math.round((d0 - startDay) / 86400000);
@@ -208,16 +261,16 @@ export function slotsForDate(date, quitAt, faith = true) {
   return times
     .map(([h, m], slot) => {
       const at = new Date(d0); at.setHours(h, m, 0, 0);
-      return { day, slot, at: at.getTime(), key: `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}#${slot}`, ...reflectionFor(day, slot, faith) };
+      return { day, slot, at: at.getTime(), key: `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}#${slot}`, ...reflectionFor(day, slot, faith, attempts) };
     })
     .filter(s => s.at > quitAt);
 }
 
-export function upcomingSlots(from, days, quitAt, faith = true) {
+export function upcomingSlots(from, days, quitAt, faith = true, attempts = []) {
   const out = [];
   for (let i = 0; i < days; i++) {
     const d = new Date(from); d.setDate(d.getDate() + i);
-    out.push(...slotsForDate(d, quitAt, faith).filter(s => s.at > from));
+    out.push(...slotsForDate(d, quitAt, faith, attempts).filter(s => s.at > from));
   }
   return out;
 }

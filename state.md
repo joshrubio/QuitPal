@@ -72,3 +72,7 @@ Pasos de Claude después: añadir plugin nativo de inicio de sesión de Google, 
 ## Recaída y panorama (hecho)
 Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), mensajes de identidad solo con recaídas registradas (Hoy y SOS), calendario «Tu año, día a día» en Progreso › Evolución.
 
+
+## Cadencia de contenido (hecho)
+- 3 reflexiones/dia los primeros 21 dias, 2 hasta el dia 42, 1 despues (reflections.js: slotCount, slotTypes).
+- Tras una recaida el plan vuelve a empezar (dia 0) con contenido de regreso (RETURN_FAITH/RETURN_PLAIN) y continua sin repetir lo ya visto.

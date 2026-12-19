@@ -100,6 +100,7 @@ const P = {
   ro12_2: ['Romanos', 'Romanos', 12, 2, 2],
   sal121_1: ['Salmos', 'Salmo', 121, 1, 2],
   sal23_4: ['Salmos', 'Salmo', 23, 4, 4],
+  co1_6_19: ['1_Corintios', '1 Corintios', 6, 19, 20],
   // Segunda tanda
   lc16_10: ['Lucas', 'Lucas', 16, 10, 10],
   ef5_16: ['Efesios', 'Efesios', 5, 15, 16],

@@ -9,10 +9,10 @@ test('toda reflexión de fe tiene pasaje con texto, y toda de mente tiene eviden
   assert.equal(new Set([...FE, ...MENTE].map(x => x.id)).size, FE.length + MENTE.length);
 });
 
-test('3 reflexiones al día la primera semana, 2 la segunda y 1 después', () => {
-  assert.equal(slotCount(0), 3); assert.equal(slotCount(6), 3);
-  assert.equal(slotCount(7), 2); assert.equal(slotCount(13), 2);
-  assert.equal(slotCount(14), 1); assert.equal(slotCount(200), 1);
+test('3 reflexiones al día los primeros 21 días, 2 hasta el día 42 y 1 después', () => {
+  assert.equal(slotCount(0), 3); assert.equal(slotCount(20), 3);
+  assert.equal(slotCount(21), 2); assert.equal(slotCount(41), 2);
+  assert.equal(slotCount(42), 1); assert.equal(slotCount(200), 1);
 });
 
 test('las reflexiones de los primeros 14 días no se repiten', () => {
@@ -21,7 +21,7 @@ test('las reflexiones de los primeros 14 días no se repiten', () => {
     const r = reflectionFor(d, s, true);
     assert.ok(!seen.has(r.id), `${d}/${s} ${r.id}`); seen.add(r.id);
   }
-  assert.equal(seen.size, 21 + 14);
+  assert.equal(seen.size, 42);
 });
 
 test('rotación posterior siempre devuelve contenido', () => {
@@ -45,9 +45,9 @@ test('los primeros 90 días no repiten ninguna reflexión (con y sin fe)', () =>
     const r = reflectionFor(d, s, true);
     assert.ok(!seen.has(r.id), `fe ${d}/${s} ${r.id}`); seen.add(r.id);
   }
-  assert.equal(seen.size, 21 + 14 + 38 + 38);
+  assert.equal(seen.size, 153);
   const w = new Set();
-  for (let d = 14; d < 66; d++) { const id = reflectionFor(d, 0, false).id; assert.ok(!w.has(id), 'sin fe ' + d); w.add(id); }
+  for (let d = 0; d < 40; d++) for (let k = 0; k < slotCount(d); k++) { const r = reflectionFor(d, k, false); assert.notEqual(r.kind, 'fe'); assert.ok(!w.has(r.id), 'sin fe ' + d + '/' + k); w.add(r.id); }
 });
 
 test('ventana de 14 días sin repetición tras el día 90', () => {
@@ -55,4 +55,13 @@ test('ventana de 14 días sin repetición tras el día 90', () => {
     const w = new Set();
     for (let k = 0; k < 14; k++) { const id = reflectionFor(d + k, 0, true).id; assert.ok(!w.has(id), `día ${d + k}`); w.add(id); }
   }
+});
+
+test('tras una recaída vuelve la cadencia alta con contenido de regreso', () => {
+  const at = [{ ms: 5 * 86400000 }];
+  assert.equal(reflectionFor(0, 0, true, at).id, 'm50');
+  assert.equal(slotCount(0), 3);
+  const seen = new Set();
+  for (let d = 0; d < 30; d++) for (let s = 0; s < slotCount(d); s++) { const r = reflectionFor(d, s, true, at); assert.ok(r.title); seen.add(r.id); }
+  assert.ok(seen.size > 60);
 });

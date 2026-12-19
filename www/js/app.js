@@ -74,8 +74,8 @@ const kindIcon = k => (KIND[k] || KIND.mente)[0];
 function todaySlots() {
   const s = S.get(), now = Date.now();
   if (!s.quitAt) return [];
-  let list = slotsForDate(new Date(now), s.quitAt, s.showFaith);
-  if (!list.length) list = upcomingSlots(now, 2, s.quitAt, s.showFaith).slice(0, 1);
+  let list = slotsForDate(new Date(now), s.quitAt, s.showFaith, s.attempts);
+  if (!list.length) list = upcomingSlots(now, 2, s.quitAt, s.showFaith, s.attempts).slice(0, 1);
   return list;
 }
 
@@ -98,7 +98,7 @@ async function rescheduleAll() {
       const at = s.quitAt + h.min * 60000;
       if (!h.quiet && at > now + 5000 && at < now + 400 * 86400000) list.push({ id: 3000 + i, at, title: `🩺 Nueva ficha: ${h.title}`, body: firstSentence(h.body, 110), extra: { health: h.id } });
     });
-    upcomingSlots(now, 7, s.quitAt, s.showFaith).forEach((sl, i) => {
+    upcomingSlots(now, 7, s.quitAt, s.showFaith, s.attempts).forEach((sl, i) => {
       if (s.reflections[sl.key]) return;
       list.push({ id: 5000 + i, at: sl.at, title: `${kindIcon(sl.kind)} ${sl.title}`, body: sl.verse ? `${sl.verse.ref}: ${firstSentence(sl.body, 90)}` : firstSentence(sl.body), extra: { refl: sl.key } });
     });
@@ -111,7 +111,7 @@ function findSlotByKey(key) {
   if (!s.quitAt) return null;
   const [d, slot] = key.split('#');
   const [y, m, dd] = d.split('-').map(Number);
-  return slotsForDate(new Date(y, m - 1, dd), s.quitAt, s.showFaith).find(x => x.key === key) || null;
+  return slotsForDate(new Date(y, m - 1, dd), s.quitAt, s.showFaith, s.attempts).find(x => x.key === key) || null;
 }
 
 function openReflection(sl) {
