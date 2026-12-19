@@ -18,7 +18,7 @@ Descarga estable: https://github.com/joshrubio/aire/releases/latest/download/Air
 - `www/js/engine.js` funciones puras (XP, niveles, dinero, retrospectiva, estadísticas, `reflectionStats`).
 - `www/js/store.js` estado en `localStorage` clave `qs_state_v1`.
 - `www/js/app.js` UI (pestañas Hoy/Progreso/Dinero/Logros/Yo, SOS, reflexiones, `rescheduleAll`).
-- `www/js/character.js` personaje low-poly three.js procedural (API: `mountCharacter`, `updateCharacter`, `window.__char` con `step(seg)` para depurar). Three está recortado en `www/vendor/three-lite.js` (`node scripts/vendor.mjs`; añade clases nuevas en `scripts/vendor.mjs`).
+- `www/js/avatar.js` avatar pixel art (ChatGPT): un sprite por semana (0–52) en `www/img/avatar/wNN.png`; `avatar-index.js` lo genera `scripts/slice_sheet.py` (recorta láminas de 3 personajes y quita el fondo). Prompts por semana, ligados a hitos/logros, en `scripts/avatar-prompts.mjs` (`node scripts/avatar-prompts.mjs 7 8 9`). El personaje 3D está descartado y eliminado.
 - `www/js/reflections.js` 35 reflexiones de fe + 23 de mente (con nivel de evidencia y fuente); plan 3/2/1 por día (`slotCount`, `reflectionFor`, `upcomingSlots`).
 - `www/js/verses.js` GENERADO por `scripts/build-verses.mjs` (Reina-Valera 1909 desde es.wikisource.org). No editar a mano.
 - `www/js/native.js` notificaciones locales (`scheduleNotifications`, ids 1000+ hitos, 5000+ reflexiones), aviso de actualización.
@@ -32,8 +32,17 @@ Contadores (horas/cigarros/dinero), fases y XP, 30 hitos de salud, logros (incl.
 - Rendimiento del personaje en móviles de gama media (~185 draw calls en el peor caso; si va lento, simplificar colillas).
 - Sin sonidos/hápticos de hitos ni widget.
 
-## Siguiente actualización (petición del usuario): expandir reflexiones y logros hasta los meses 2 y 3
-1. Reflexiones: hoy solo hay cobertura única hasta el día ~14 y luego rotación de 1/día (`reflectionFor`, día ≥14 cicla 14 fe + 9 mente). Escribir contenido para los días 15–90: pasajes verificados (ampliar `scripts/build-verses.mjs`, no citar de memoria), temas por fase (días 21–30 consolidación; mes 2 identidad, hábitos, estrés, relaciones, celebraciones; mes 3 prevención de recaídas a largo plazo, testimonio, gratitud). Mantener etiqueta de evidencia y fuentes; no sobreafirmar.
-2. Logros: añadir hitos de 30/45/60/66/75/90 días (fisiológicos, hábito 66 días, psicológico), logros de fe y mente para meses 2–3, y más hitos de salud (ver tabla WHO/CDC). Ajustar `fortress` (hoy = técnicas de mente leídas / total) al crecer el pool.
-3. Revisar que el test "no se repiten en 14 días" (`tests/reflections.test.mjs`) siga cumpliéndose y extenderlo a 90 días.
-4. Otras ideas del backlog: sonidos/hápticos, widget, más escenas del personaje.
+## Hecho (v1.1, sin publicar aún): meses 2–3
+- 24 pasajes nuevos en `scripts/build-verses.mjs` (verificados al descargarlos; el script tolera páginas de Wikisource con capítulo mal numerado).
+- Reflexiones: FE 59 y MENTE 52. Del día 14 al 89 una al día alternando fe/mente sin repetir (38 + 38); desde el día 90 rota con ventanas de 14 días sin repetición. Con la fe oculta, secuencia propia de mente.
+- Fuentes de mente nuevas solo donde se conocen (Taylor 2014 BMJ, Aubin 2012 BMJ, Lancaster & Stead 2017, Hajek 2013, Emmons & McCullough 2003, Lally 2009); el resto va como «práctica clínica» sin cita. Conviene verificar las citas antes de darlas por definitivas.
+- Hitos nuevos: d45, d60, d75, m9. Logros: k60, k90, qd30, v90, rf100, rfe25, rfm25, rfs30/60/90, ft75, rs3, rs4. `fortress` ya se ajusta solo al tamaño del pool (el progreso previo baja al ampliar).
+- Tests: 21 pasan (ampliados a 90 días).
+
+## Pendiente
+- Publicar (push a main compila la APK) y probar en móvil real.
+- Sonidos/hápticos de hitos, widget, más escenas del personaje, logros de fe específicos (testimonio, tiempo para Dios) que requieren nuevas estadísticas.
+
+## Avatar pixel art (en curso)
+- Hechas (sprites integrados): semanas 0–6, 13 y 52. Faltan 7–12, 14–51 (en láminas de 3). El sprite mostrado es el de la última semana disponible ≤ la actual.
+- Reglas: escena limpia (máx. un elemento), cuerpo con sobrepeso al inicio que adelgaza y piel que mejora, misma cara/pelo/paleta.

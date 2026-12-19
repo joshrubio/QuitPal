@@ -28,9 +28,13 @@ export const MILESTONES = [
   { id: 'd14',   min: 14 * D,    kind: 'health', icon: '🫀', xp: 350,  title: 'Dos semanas', text: 'La circulación empieza a mejorar y la función pulmonar puede subir hasta un 30 % en los próximos meses.', src: 'ACS' },
   { id: 'd21',   min: 21 * D,    kind: 'health', icon: '🧠', xp: 500,  title: 'Fin del deseo físico (aprox.)', text: 'Entre 3 y 4 semanas los receptores de nicotina del cerebro han vuelto en gran parte a la normalidad. La dependencia física terminó. Lo que queda son hábitos y pensamientos, y eso se desmonta.', src: 'Estudios de neuroimagen · patrón típico' },
   { id: 'd30',   min: 30 * D,    kind: 'health', icon: '🌱', xp: 600,  title: 'Un mes', text: 'Los cilios de tus bronquios (que barren el moco) se van recuperando: menos tos y menos congestión en los próximos meses.', src: 'ACS' },
+  { id: 'd45',   min: 45 * D,    kind: 'grit',   icon: '🧭', xp: 650,  title: 'Mes y medio', text: 'Los antojos que quedan suelen ser situacionales: café, alcohol, estrés. Ya sabes cómo se apagan, y llevas más de un mes demostrándolo.' },
+  { id: 'd60',   min: 60 * D,    kind: 'health', icon: '🚶', xp: 700,  title: 'Dos meses', text: 'Entre las 2 semanas y los 3 meses la circulación mejora y la función pulmonar puede subir hasta un 30 %. Caminar y subir escaleras suele costar menos.', src: 'ACS' },
   { id: 'd66',   min: 66 * D,    kind: 'psych',  icon: '🧬', xp: 800,  title: 'Fin del deseo psicológico (aprox.)', text: 'Los estudios de formación de hábitos hablan de ~66 días de media (entre 18 y 254) hasta que una conducta nueva es automática. Tu «automático» ya cambió de bando.', src: 'Lally et al., 2009' },
+  { id: 'd75',   min: 75 * D,    kind: 'psych',  icon: '🪴', xp: 850,  title: 'Más allá del hábito', text: 'Superaste con holgura los ~66 días de media que tarda una conducta en automatizarse. Quedan situaciones raras (celebraciones, estrés fuerte): ya tienes tu plan para ellas.', src: 'Lally et al., 2009' },
   { id: 'd90',   min: 90 * D,    kind: 'health', icon: '🌳', xp: 900,  title: 'Tres meses', text: 'Circulación y función pulmonar claramente mejores. La mayoría de las situaciones «gatillo» ya no te piden un cigarro.', src: 'ACS' },
   { id: 'm6',    min: 182 * D,   kind: 'health', icon: '🏔️', xp: 1200, title: 'Seis meses', text: 'Menos tos, menos congestión y menos falta de aire. Tu cuerpo gestiona mejor el estrés sin nicotina.', src: 'ACS' },
+  { id: 'm9',    min: 274 * D,   kind: 'health', icon: '🌬️', xp: 1400, title: 'Nueve meses', text: 'Entre 1 y 9 meses la tos, la congestión y la fatiga disminuyen, y los cilios de los bronquios recuperan su función normal.', src: 'ACS' },
   { id: 'y1',    min: 365 * D,   kind: 'health', icon: '👑', xp: 2500, title: 'Un año libre', text: 'El riesgo de enfermedad coronaria baja a aproximadamente la mitad que el de un fumador.', src: 'CDC · AHA' },
   { id: 'y5',    min: 5 * 365 * D,  kind: 'health', icon: '🧠', xp: 4000, title: 'Cinco años', text: 'El riesgo de ictus puede acercarse al de una persona que nunca fumó (2–5 años).', src: 'CDC' },
   { id: 'y10',   min: 10 * 365 * D, kind: 'health', icon: '🌍', xp: 6000, title: 'Diez años', text: 'El riesgo de morir por cáncer de pulmón es aproximadamente la mitad que el de un fumador.', src: 'ACS' },
@@ -137,7 +141,10 @@ export const ACHIEVEMENTS = [
   { id: 'k7',   cat: 'Constancia', icon: '📆', xp: 150, title: 'Semana de hierro',    hint: 'Check-in 7 días seguidos',           test: s => s.checkinStreak >= 7 },
   { id: 'k14',  cat: 'Constancia', icon: '🗓️', xp: 300, title: 'Quincena inquebrantable', hint: 'Check-in 14 días seguidos',      test: s => s.checkinStreak >= 14 },
   { id: 'k30',  cat: 'Constancia', icon: '💎', xp: 700, title: 'Mes de diamante',     hint: 'Check-in 30 días seguidos',          test: s => s.checkinStreak >= 30 },
+  { id: 'k60',  cat: 'Constancia', icon: '🏅', xp: 1200, title: 'Dos meses de check-in', hint: 'Check-in 60 días seguidos',         test: s => s.checkinStreak >= 60 },
+  { id: 'k90',  cat: 'Constancia', icon: '👑', xp: 2000, title: 'Trimestre de constancia', hint: 'Check-in 90 días seguidos',       test: s => s.checkinStreak >= 90 },
   { id: 'qd1',  cat: 'Constancia', icon: '✅', xp: 30,  title: 'Día perfecto',        hint: 'Completa las 3 misiones de un día',  test: s => s.perfectDays >= 1 },
+  { id: 'qd30', cat: 'Constancia', icon: '🌠', xp: 600, title: 'Treinta días perfectos', hint: 'Completa las 3 misiones en 30 días', test: s => s.perfectDays >= 30 },
   { id: 'qd7',  cat: 'Constancia', icon: '🌟', xp: 200, title: 'Siete días perfectos', hint: 'Completa las 3 misiones en 7 días', test: s => s.perfectDays >= 7 },
   // Cigarrillos
   { id: 'n10',   cat: 'Cigarrillos', icon: '🚭', xp: 30,   title: '10 sin fumar',      hint: 'Evita 10 cigarrillos',   test: s => s.cigs >= 10 },
@@ -157,6 +164,7 @@ export const ACHIEVEMENTS = [
   { id: 'v1',  cat: 'Vida', icon: '⏳', xp: 60,  title: 'Un día de vida',    hint: 'Recupera 1 día de vida estimado',    test: s => s.lifeMin >= 1440 },
   { id: 'v7',  cat: 'Vida', icon: '⌛', xp: 200, title: 'Una semana extra',  hint: 'Recupera 7 días de vida estimados',  test: s => s.lifeMin >= 7 * 1440 },
   { id: 'v30', cat: 'Vida', icon: '🌅', xp: 600, title: 'Un mes extra',      hint: 'Recupera 30 días de vida estimados', test: s => s.lifeMin >= 30 * 1440 },
+  { id: 'v90', cat: 'Vida', icon: '🌄', xp: 1500, title: 'Tres meses extra',   hint: 'Recupera 90 días de vida estimados', test: s => s.lifeMin >= 90 * 1440 },
   // Mente
   { id: 'r3',  cat: 'Mente', icon: '💌', xp: 40,  title: 'Mis razones',       hint: 'Escribe al menos 3 razones',         test: s => s.reasons >= 3 },
   { id: 'b5',  cat: 'Mente', icon: '🌬️', xp: 50,  title: 'Respirar hondo',    hint: 'Completa 5 rondas de respiración',   test: s => s.breaths >= 5 },
@@ -176,6 +184,13 @@ export const ACHIEVEMENTS = [
   { id: 'rfm10', cat: 'Fortaleza', icon: '🧠', xp: 100, title: 'Mente de estratega',    hint: 'Lee 10 reflexiones de mente',              test: s => s.reflMente >= 10 },
   { id: 'rfs7',  cat: 'Fortaleza', icon: '🔥', xp: 200, title: 'Constancia diaria',     hint: 'Lee reflexiones 7 días seguidos',          test: s => s.reflStreak >= 7 },
   { id: 'rfs21', cat: 'Fortaleza', icon: '🏔️', xp: 500, title: 'Tres semanas de fortaleza', hint: 'Lee reflexiones 21 días seguidos',     test: s => s.reflStreak >= 21 },
+  { id: 'rf100', cat: 'Fortaleza', icon: '🗼', xp: 500, title: 'Cien reflexiones',      hint: 'Lee 100 reflexiones',                      test: s => s.reflRead >= 100 },
+  { id: 'rfe25', cat: 'Fortaleza', icon: '🌳', xp: 250, title: 'Raíces profundas',      hint: 'Lee 25 reflexiones de fe',                 test: s => s.reflFe >= 25 },
+  { id: 'rfm25', cat: 'Fortaleza', icon: '♟️', xp: 250, title: 'Estratega veterano',    hint: 'Lee 25 reflexiones de mente',              test: s => s.reflMente >= 25 },
+  { id: 'rfs30', cat: 'Fortaleza', icon: '🌙', xp: 700, title: 'Un mes de reflexión',   hint: 'Lee reflexiones 30 días seguidos',         test: s => s.reflStreak >= 30 },
+  { id: 'rfs60', cat: 'Fortaleza', icon: '🌕', xp: 1200, title: 'Dos meses de reflexión', hint: 'Lee reflexiones 60 días seguidos',       test: s => s.reflStreak >= 60 },
+  { id: 'rfs90', cat: 'Fortaleza', icon: '🏯', xp: 2000, title: 'Trimestre de fortaleza', hint: 'Lee reflexiones 90 días seguidos',       test: s => s.reflStreak >= 90 },
+  { id: 'ft75',  cat: 'Fortaleza', icon: '🏛️', xp: 450, title: 'Muros altos',           hint: 'Aprende el 75 % de las técnicas de mente', test: s => s.fortress >= 0.75 },
   { id: 'ft50',  cat: 'Fortaleza', icon: '🧱', xp: 300, title: 'Muros a mitad',         hint: 'Aprende la mitad de las técnicas de mente', test: s => s.fortress >= 0.5 },
   { id: 'ft100', cat: 'Fortaleza', icon: '🛡️', xp: 600, title: 'Fortaleza completa',    hint: 'Aprende todas las técnicas de mente',      test: s => s.fortress >= 1 },
   // Metas de compra
@@ -184,6 +199,8 @@ export const ACHIEVEMENTS = [
   { id: 'g3',    cat: 'Metas', icon: '🎁', xp: 500, title: 'Coleccionista de metas', hint: 'Compra 3 metas',                      test: s => s.goalsBought >= 3 },
   // Resiliencia
   { id: 'rs1', cat: 'Resiliencia', icon: '🔄', xp: 100, title: 'Levantarse',   hint: 'Reinicia tras una recaída y llega a las 24 h', test: s => s.attempts >= 1 && s.currentMin >= 1440 },
+  { id: 'rs3', cat: 'Resiliencia', icon: '🧱', xp: 400, title: 'Más allá de la zona de caída', hint: 'Tras una recaída, supera 21 días seguidos', test: s => s.attempts >= 1 && s.currentMin >= 21 * 1440 },
+  { id: 'rs4', cat: 'Resiliencia', icon: '🕊️', xp: 900, title: 'Libre otra vez',  hint: 'Tras una recaída, supera 66 días seguidos', test: s => s.attempts >= 1 && s.currentMin >= 66 * 1440 },
   { id: 'rs2', cat: 'Resiliencia', icon: '📈', xp: 300, title: 'Récord personal', hint: 'Supera tu mejor racha anterior (mín. 1 día)',  test: s => s.bestPrevMin >= 1440 && s.currentMin > s.bestPrevMin },
 ];
 

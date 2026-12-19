@@ -139,5 +139,101 @@ export const VERSES = {
   "jn1_1_9": {
     "ref": "1 Juan 1:9",
     "text": "Si confesamos nuestros pecados, él es fiel y justo para que nos perdone nuestros pecados, y nos limpie de toda maldad."
+  },
+  "co2_4_16": {
+    "ref": "2 Corintios 4:16",
+    "text": "Por tanto, no desmayamos: antes aunque este nuestro hombre exterior se va desgastando, el interior empero se renueva de día en día."
+  },
+  "fil3_13": {
+    "ref": "Filipenses 3:13-14",
+    "text": "Hermanos, yo mismo no hago cuenta de haberlo ya alcanzado; pero una cosa hago: olvidando ciertamente lo que queda atrás, y extendiéndome á lo que está delante, Prosigo al blanco, al premio de la soberana vocación de Dios en Cristo Jesús."
+  },
+  "co2_5_17": {
+    "ref": "2 Corintios 5:17",
+    "text": "De modo que si alguno está en Cristo, nueva criatura es: las cosas viejas pasaron; he aquí todas son hechas nuevas."
+  },
+  "ef4_22": {
+    "ref": "Efesios 4:22-24",
+    "text": "A que dejéis, cuanto á la pasada manera de vivir; el viejo hombre que está viciado conforme á los deseos de error; Y á renovaros en el espíritu de vuestra mente, Y vestir el nuevo hombre que es criado conforme á Dios en justicia y en santidad de verdad."
+  },
+  "sal1_3": {
+    "ref": "Salmo 1:1-3",
+    "text": "Bienaventurado el varón que no anduvo en consejo de malos, Ni estuvo en camino de pecadores, Ni en silla de escarnecedores se ha sentado; Antes en la ley de Jehová está su delicia, Y en su ley medita de día y de noche. Y será como el árbol plantado junto á arroyos de aguas, Que da su fruto en su tiempo, Y su hoja no cae; Y todo lo que hace, prosperará."
+  },
+  "jn15_5": {
+    "ref": "Juan 15:4-5",
+    "text": "Estad en mí, y yo en vosotros. Como el pámpano no puede llevar fruto de sí mismo, si no estuviere en la vid; así ni vosotros, si no estuviereis en mí. Yo soy la vid, vosotros los pámpanos: el que está en mí, y yo en él, éste lleva mucho fruto; porque sin mí nada podéis hacer."
+  },
+  "co1_15_58": {
+    "ref": "1 Corintios 15:58",
+    "text": "Así que, hermanos míos amados, estad firmes y constantes, creciendo en la obra del Señor siempre, sabiendo que vuestro trabajo en el Señor no es vano."
+  },
+  "p1_5_7": {
+    "ref": "1 Pedro 5:7-8",
+    "text": "Echando toda vuestra solicitud en él, porque él tiene cuidado de vosotros. Sed templados, y velad; porque vuestro adversario el diablo, cual león rugiente, anda alrededor buscando á quien devore:"
+  },
+  "is26_3": {
+    "ref": "Isaías 26:3",
+    "text": "Tú le guardarás en completa paz, cuyo pensamiento en ti persevera; porque en ti se ha confiado."
+  },
+  "mt6_34": {
+    "ref": "Mateo 6:34",
+    "text": "Así que, no os congojéis por el día de mañana; que el día de mañana traerá su fatiga: basta al día su afán."
+  },
+  "pr16_32": {
+    "ref": "Proverbios 16:32",
+    "text": "Mejor es el que tarde se aira que el fuerte; Y el que se enseñorea de su espíritu, que el que toma una ciudad."
+  },
+  "pr27_17": {
+    "ref": "Proverbios 27:17",
+    "text": "Hierro con hierro se aguza; Y el hombre aguza el rostro de su amigo."
+  },
+  "ga6_2": {
+    "ref": "Gálatas 6:2",
+    "text": "Sobrellevad los unos las cargas de los otros; y cumplid así la ley de Cristo."
+  },
+  "heb10_24": {
+    "ref": "Hebreos 10:24-25",
+    "text": "Y considerémonos los unos á los otros para provocarnos al amor y á las buenas obras; No dejando nuestra congregación, como algunos tienen por costumbre, mas exhortándonos; y tanto más, cuanto veis que aquel día se acerca."
+  },
+  "sal126_3": {
+    "ref": "Salmo 126:3",
+    "text": "Grandes cosas ha hecho Jehová con nosotros; Estaremos alegres."
+  },
+  "mt7_24": {
+    "ref": "Mateo 7:24-25",
+    "text": "Cualquiera, pues, que me oye estas palabras, y las hace, le compararé á un hombre prudente, que edificó su casa sobre la peña; Y descendió lluvia, y vinieron ríos, y soplaron vientos, y combatieron aquella casa; y no cayó: porque estaba fundada sobre la peña."
+  },
+  "co1_16_13": {
+    "ref": "1 Corintios 16:13-14",
+    "text": "Velad, estad firmes en la fe; portaos varonilmente, y esforzaos. Todas vuestras cosas sean hechas con caridad."
+  },
+  "stg1_12": {
+    "ref": "Santiago 1:12",
+    "text": "Bienaventurado el varón que sufre la tentación; porque cuando fuere probado, recibirá la corona de vida, que Dios ha prometido á los que le aman."
+  },
+  "lc15_20": {
+    "ref": "Lucas 15:20",
+    "text": "Y levantándose, vino á su padre. Y como aun estuviese lejos, viólo su padre, y fué movido á misericordia, y corrió, y echóse sobre su cuello, y besóle."
+  },
+  "ts1_5_16": {
+    "ref": "1 Tesalonicenses 5:16-18",
+    "text": "Estad siempre gozosos. Orad sin cesar. Dad gracias en todo; porque esta es la voluntad de Dios para con vosotros en Cristo Jesús."
+  },
+  "col3_15": {
+    "ref": "Colosenses 3:15",
+    "text": "Y la paz de Dios gobierne en vuestros corazones, á la cual asimismo sois llamados en un cuerpo; y sed agradecidos."
+  },
+  "sal40_2": {
+    "ref": "Salmo 40:2-3",
+    "text": "E hízome sacar de un lago de miseria, del lodo cenagoso; Y puso mis pies sobre peña, y enderezó mis pasos. Puso luego en mi boca canción nueva, alabanza á nuestro Dios. Verán esto muchos, y temerán, Y esperarán en Jehová."
+  },
+  "ro15_13": {
+    "ref": "Romanos 15:13",
+    "text": "Y el Dios de esperanza os llene de todo gozo y paz creyendo, para que abundéis en esperanza por la virtud del Espíritu Santo."
+  },
+  "jn1_4_4": {
+    "ref": "1 Juan 4:4",
+    "text": "Hijitos, vosotros sois de Dios, y los habéis vencido; porque el que en vosotros está, es mayor que el que está en el mundo."
   }
 };

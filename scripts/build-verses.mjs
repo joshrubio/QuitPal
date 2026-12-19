@@ -39,6 +39,31 @@ const P = {
   heb12_1: ['Hebreos', 'Hebreos', 12, 1, 2],
   stg4_7: ['Santiago', 'Santiago', 4, 7, 8],
   jn1_1_9: ['1_Juan', '1 Juan', 1, 9, 9],
+  // Meses 2–3
+  co2_4_16: ['2_Corintios', '2 Corintios', 4, 16, 16],
+  fil3_13: ['Filipenses', 'Filipenses', 3, 13, 14],
+  co2_5_17: ['2_Corintios', '2 Corintios', 5, 17, 17],
+  ef4_22: ['Efesios', 'Efesios', 4, 22, 24],
+  sal1_3: ['Salmos', 'Salmo', 1, 1, 3],
+  jn15_5: ['Juan', 'Juan', 15, 4, 5],
+  co1_15_58: ['1_Corintios', '1 Corintios', 15, 58, 58],
+  p1_5_7: ['1_Pedro', '1 Pedro', 5, 7, 8],
+  is26_3: ['Isaías', 'Isaías', 26, 3, 3],
+  mt6_34: ['Mateo', 'Mateo', 6, 34, 34],
+  pr16_32: ['Proverbios', 'Proverbios', 16, 32, 32],
+  pr27_17: ['Proverbios', 'Proverbios', 27, 17, 17],
+  ga6_2: ['Gálatas', 'Gálatas', 6, 2, 2],
+  heb10_24: ['Hebreos', 'Hebreos', 10, 24, 25],
+  sal126_3: ['Salmos', 'Salmo', 126, 3, 3],
+  mt7_24: ['Mateo', 'Mateo', 7, 24, 25],
+  co1_16_13: ['1_Corintios', '1 Corintios', 16, 13, 14],
+  stg1_12: ['Santiago', 'Santiago', 1, 12, 12],
+  lc15_20: ['Lucas', 'Lucas', 15, 20, 20],
+  ts1_5_16: ['1_Tesalonicenses', '1 Tesalonicenses', 5, 16, 18],
+  col3_15: ['Colosenses', 'Colosenses', 3, 15, 15],
+  sal40_2: ['Salmos', 'Salmo', 40, 2, 3],
+  ro15_13: ['Romanos', 'Romanos', 15, 13, 13],
+  jn1_4_4: ['1_Juan', '1 Juan', 4, 4, 4],
 };
 
 const clean = t => t
@@ -61,7 +86,11 @@ for (const [key, [book, name, ch, v1, v2]] of Object.entries(P)) {
   const lines = cache[url].split('\n');
   const verses = [];
   for (let v = v1; v <= v2; v++) {
-    const l = lines.find(x => x.startsWith(`{{vers|${ch}|${v}}}`));
+    let l = lines.find(x => x.startsWith(`{{vers|${ch}|${v}}}`));
+    if (!l) { // algunas páginas de Wikisource traen mal el capítulo: se acepta si el versículo es único en la página
+      const c = lines.filter(x => x.startsWith('{{vers|') && x.split('|')[2]?.startsWith(`${v}}}`));
+      if (c.length === 1) l = c[0];
+    }
     if (!l) throw new Error(`${key}: no se encontró ${name} ${ch}:${v}`);
     verses.push(clean(l));
   }

@@ -1,8 +1,10 @@
 import { MILESTONES, ACHIEVEMENTS, TIPS, DISTRACTIONS, MOODS, SLIP_MESSAGES, EVAL_METRICS, DOMAINS } from './data.js';
 import * as E from './engine.js';
 import * as S from './store.js';
-import { cravingChart, ring, evalChart, projectionChart } from './visuals.js';
-import { mountCharacter } from './character.js';
+import { cravingChart, ring, evalChart, projectionChart, progressRing } from './visuals.js';
+import { demoState, DEMO_DAYS } from './demo.js';
+import { wrappedSlides, phraseDeck } from './wrapped.js';
+import { mountAvatar } from './avatar.js';
 import { isNative, loadBuild, askNotifPermission, scheduleNotifications, onNotificationTap, checkUpdate } from './native.js';
 import { FE, MENTE, EVIDENCE, slotsForDate, upcomingSlots } from './reflections.js';
 import { VERSES } from './verses.js';
@@ -79,7 +81,7 @@ function firstSentence(t, max = 110) {
 }
 
 async function rescheduleAll() {
-  if (!isNative()) return;
+  if (!isNative() || S.isDemo()) return;
   const s = S.get(), list = [];
   if (s.quitAt && s.profile) {
     const now = Date.now();
@@ -158,7 +160,7 @@ function checkProgress() {
     if (logros.length > 3) celebrationQueue.push(summaryOf(logros, 'logros', '🏆'));
     else logros.forEach(a => celebrationQueue.push({ icon: a.icon, title: a.title, text: `Logro: ${a.hint}`, xp: a.xp, kind: 'logro' }));
   }
-  if (celebrationQueue.length && $ov.classList.contains('hidden')) showCelebration();
+  if (celebrationQueue.length && $ov.classList.contains('hidden') && !sosSession) showCelebration();
 }
 
 function summaryOf(list, what, icon) {
@@ -182,25 +184,59 @@ function showCelebration() {
   document.getElementById('cel-ok').onclick = () => { closeOverlay(); if (celebrationQueue.length) showCelebration(); else render(); };
 }
 
+
+/* ---------- piezas reutilizables ---------- */
+const accState = {};
+const sub = { progreso: 'cuerpo', dinero: 'resumen' };
+let dayTab = null;
+let achFilter = 'all';
+let showOb = false, obStep = 0, obDay = 21;
+let demoDay = null, demoFaith = true;
+const KIND_LABEL = { health: 'salud', psych: 'mente', grit: 'resistencia' };
+
+function acc(key, title, body, { open = false, hint = '', cls = '' } = {}) {
+  const isOpen = key in accState ? accState[key] : open;
+  return `<details class="acc ${cls}" data-acc="${key}" ${isOpen ? 'open' : ''}><summary>${title}${hint ? `<span class="sum-sub">${hint}</span>` : ''}</summary><div class="in">${body}</div></details>`;
+}
+
+function seg(key, items, cur) {
+  return `<div class="seg">${items.map(([k, l, b]) => `<button data-sub="${key}:${k}" class="${cur === k ? 'on' : ''}">${l}${b !== undefined ? `<b>${b}</b>` : ''}</button>`).join('')}</div>`;
+}
+
+const on = (id, fn) => { const n = document.getElementById(id); if (n) n.onclick = fn; };
+const keepScroll = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
+
+function demoBar() {
+  if (!S.isDemo()) return '';
+  return `<div class="demo-bar"><div class="row"><b class="grow" style="font-size:14px">👀 Modo ejemplo · datos ficticios</b><button class="btn small good" id="demo-exit">Usar mis datos</button></div>
+    <div class="muted small" style="margin-top:4px">Pulsa un día para ver cómo se vería la app en esa etapa.</div>
+    <div class="pills">${DEMO_DAYS.map(d => `<button class="pill ${demoDay === d ? 'on' : ''}" data-demoday="${d}">${d === 1 ? '1 día' : d + ' días'}</button>`).join('')}</div></div>`;
+}
+
 /* ---------- vistas ---------- */
 function render() {
   const s = S.get();
-  if (!s.profile) { renderSetup(); return; }
+  if (showOb) { renderOnboarding(); return; }
+  if (!s.profile) { if (!s.onboarded) { showOb = true; obStep = 0; renderOnboarding(); return; } renderSetup(); return; }
   if (!s.quitAt) { renderRestart(); return; }
   const views = { hoy: viewHoy, progreso: viewProgreso, dinero: viewDinero, logros: viewLogros, yo: viewYo };
-  $app.innerHTML = `${views[tab]()}`
+  $app.innerHTML = `${demoBar()}${views[tab]()}`
     + `<button class="sos" id="sos">SOS</button>`
     + `<nav><div class="in">${[['hoy', '🔥', 'Hoy'], ['progreso', '🫁', 'Progreso'], ['dinero', '💰', 'Dinero'], ['logros', '🏆', 'Logros'], ['yo', '👤', 'Yo']]
       .map(([k, i, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`;
   bindShell();
   const mnt = document.getElementById('char-mount');
-  if (mnt) mountCharacter(mnt, E.domainScores(S.get(), Date.now()));
+  if (mnt) mountAvatar(mnt, E.elapsedMs(S.get(), Date.now()) / E.DAY);
   tick();
 }
 
 function bindShell() {
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
-  document.getElementById('sos').onclick = openSos;
+  document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.sub.split(':'); sub[k] = v; keepScroll(); });
+  document.querySelectorAll('details[data-acc]').forEach(d => { d.ontoggle = () => { accState[d.dataset.acc] = d.open; }; });
+  document.querySelectorAll('[data-demoday]').forEach(b => b.onclick = () => { demoDay = +b.dataset.demoday; S.enterDemo(demoState(demoDay, Date.now(), demoFaith)); keepScroll(); });
+  on('demo-exit', exitDemoMode);
+  on('sos', openSos);
   bindView[tab] && bindView[tab]();
 }
 
@@ -209,81 +245,69 @@ function viewHoy() {
   const el = E.elapsedMs(s, now), days = el / E.DAY;
   const ph = E.phaseFor(days), st = E.stageFor(days);
   const lv = E.levelFromXp(E.totalXp(s, now));
-  const { next, prev } = E.milestoneState(s, now);
+  const { next } = E.milestoneState(s, now);
   const key = E.dateKey(now);
   const ci = s.checkins[key];
   const qs = E.dailyQuests(0, s, now);
   const qd = (s.quests[key] || { ids: {} }).ids;
+  const qdone = (s.quests[key] || { done: 0 }).done;
   const dom = E.domainScores(s, now);
   const tips = TIPS[ph.id];
   const tip = tips[Math.floor(now / 3600000) % tips.length];
+  const sl = todaySlots();
+  const rdone = sl.filter(x => s.reflections[x.key]).length;
+  const dt = dayTab || (sl.length && rdone < sl.length ? 'refl' : qdone < 3 ? 'quests' : !ci ? 'checkin' : 'refl');
+
+  const panel = dt === 'refl'
+    ? (sl.length ? sl.map(x => { const r = s.reflections[x.key], lock = !r && x.at > now;
+        return `<button class="quest ${r ? 'done' : ''}" data-refl="${x.key}"><span class="chk">${r ? '✓' : lock ? '🔒' : ''}</span><span class="t"><b>${hhmm(x.at)}</b> ${kindIcon(x.kind)} ${esc(x.title)}</span></button>`; }).join('')
+      : '<p class="muted">Hoy no hay reflexiones pendientes.</p>')
+    : dt === 'quests'
+      ? qs.map(q => `<button class="quest ${qd[q.id] ? 'done' : ''}" data-quest="${q.id}"><span class="chk">${qd[q.id] ? '✓' : ''}</span><span class="t">${esc(q.text)}</span></button>`).join('')
+        + `<p class="muted small" style="margin-top:6px">+${10 * ph.xpMult} XP cada una · las 3 dan un bonus</p>`
+      : ci ? `<p>${MOODS.find(m => m.v === ci.mood).e} Hecho. Cada día registrado construye tu racha de constancia (${E.checkinStreak(s.checkins, now)} 🔗).</p>`
+        : `<p class="muted">¿Cómo te sientes hoy? +${15 * ph.xpMult} XP</p><div class="moods">${MOODS.map(m => `<button class="mood" data-mood="${m.v}">${m.e}<small>${m.t}</small></button>`).join('')}</div>`;
+
   return `
-  ${updateInfo ? `<div class="banner"><b>Nueva versión disponible</b> (build ${updateInfo.build})<br><a href="${esc(updateInfo.url)}" style="color:var(--blue)">Descargar APK</a></div>` : ''}
+  ${updateInfo && !S.isDemo() ? `<div class="banner"><b>Nueva versión disponible</b> (build ${updateInfo.build})<br><a href="${esc(updateInfo.url)}">Descargar APK</a></div>` : ''}
   <section class="card hero">
-    <span class="phase-chip" style="--c:${ph.color}">${ph.emoji} ${ph.name} · día ${Math.floor(days) + 1}</span>
+    <div class="hero-top"><span class="phase-chip" style="--c:${ph.color}">${ph.emoji} ${ph.name}</span>
+      <span class="lvl-chip"><span class="lvl" id="lvl-n">${lv.level}</span><span>${lv.name} · <span id="lvl-xp">${num(E.totalXp(s, now))} XP</span></span></span></div>
+    <div class="bar" style="height:5px;margin:10px 2px 0"><i id="lvl-bar" style="width:${(lv.pct * 100).toFixed(1)}%"></i></div>
+    <div class="ringbox">${progressRing(E.nextProgress(s, now).pct)}<div class="char-box" id="char-mount"></div></div>
+    <div class="bigday">Día ${Math.floor(days) + 1}</div>
     <div class="clock" id="clock"></div>
-    <div class="muted">sin fumar</div>
-    <div class="char-box" id="char-mount"></div>
-    <div class="stage">Etapa: <b>${st.name}</b> · <span class="muted small">arrastra para girarlo</span></div>
-    <div class="doms">${DOMAINS.map(dm => `<div class="dom" title="${dm.label}"><span>${dm.icon}</span><b>${Math.round(dom[dm.id] * 100)}%</b></div>`).join('')}</div>
+    <div class="stage">${ph.xpMult > 1 ? '⚡ XP doble · ' : ''}Etapa <b>${st.name}</b></div>
   </section>
 
-  <section class="card"><div class="row">
-    <div class="lvl" id="lvl-n">${lv.level}</div>
-    <div class="grow"><div class="row"><b>${lv.name}</b><span class="grow"></span><span class="muted" id="lvl-xp">${num(E.totalXp(s, now))} XP</span></div>
-      <div class="bar" style="margin-top:8px"><i id="lvl-bar" style="width:${(lv.pct * 100).toFixed(1)}%"></i></div>
-      <div class="muted small" style="margin-top:4px">${ph.xpMult > 1 ? '⚡ XP doble activo en esta fase · ' : ''}Siguiente nivel: ${num(lv.next)} XP</div></div>
-  </div></section>
+  <div class="counters">
+    <div class="cnt"><i>⏱️</i><b id="st-hours">0</b><span>horas libres</span></div>
+    <div class="cnt"><i>🚭</i><b id="st-cigs">0</b><span>cigarros evitados</span></div>
+    <button class="cnt" data-tab="dinero"><i>💰</i><b id="st-money">0</b><span>ahorrado</span></button>
+  </div>
+
+  <section class="card dark">
+    <div class="row"><h3 class="grow" style="margin:0">Tu día</h3><span class="tag" style="background:#2a2820;border-color:#3a372b;color:#d9d3bb">${rdone + qdone + (ci ? 1 : 0)}/${sl.length + 3 + 1}</span></div>
+    <div class="seg" style="margin:10px 0 4px">
+      <button data-dtab="refl" class="${dt === 'refl' ? 'on' : ''}">Reflexiones<b>${rdone}/${sl.length}</b></button>
+      <button data-dtab="quests" class="${dt === 'quests' ? 'on' : ''}">Misiones<b>${qdone}/3</b></button>
+      <button data-dtab="checkin" class="${dt === 'checkin' ? 'on' : ''}">Check-in<b>${ci ? '✓' : '·'}</b></button>
+    </div>
+    ${panel}
+  </section>
 
   ${next ? `<section class="card next">
     <div class="row"><span class="icon">${next.icon}</span>
       <div class="grow"><div class="muted small">Próximo hito</div><h3 style="margin:0">${esc(next.title)}</h3></div>
-      <span class="tag ${next.kind}">${next.kind === 'health' ? 'salud' : next.kind === 'psych' ? 'mente' : 'resistencia'}</span></div>
+      <span class="tag">${KIND_LABEL[next.kind]}</span></div>
     <div class="big" id="next-count" style="margin:10px 0 8px"></div>
-    <div class="bar green"><i id="next-bar" style="width:0%"></i></div>
-    <p class="muted small">${esc(next.text)}</p>
+    <div class="bar"><i id="next-bar" style="width:0%"></i></div>
+    ${acc('nexttext', '¿Qué pasa en tu cuerpo?', `<p class="small" style="margin:4px 0 0">${esc(next.text)}</p>`, { cls: 'mini' })}
   </section>` : ''}
 
-  <section class="card" style="border-color:${ph.color}55">
-    <h3>${ph.emoji} ${ph.name}</h3>
-    <p class="muted">${esc(ph.desc)}</p>
-    <p style="margin-top:10px">💡 ${esc(tip)}</p>
-  </section>
-
-  ${(() => {
-    const sl = todaySlots();
-    if (!sl.length) return '';
-    const done = sl.filter(x => s.reflections[x.key]).length;
-    return `<section class="card"><div class="row"><h3 class="grow">Reflexiones de hoy</h3><span class="tag">${done}/${sl.length}</span></div>
-      ${sl.map(x => { const r = s.reflections[x.key], lock = !r && x.at > now;
-        return `<button class="quest ${r ? 'done' : ''}" data-refl="${x.key}"><span class="chk">${r ? '✓' : lock ? '🔒' : ''}</span><span class="t"><b>${hhmm(x.at)}</b> ${kindIcon(x.kind)} ${esc(x.title)}</span></button>`; }).join('')}
-    </section>`;
-  })()}
-
-  <div class="counters">
-    <div class="cnt"><i>⏱️</i><b id="st-hours">0</b><span>horas sin fumar</span></div>
-    <div class="cnt"><i>🚭</i><b id="st-cigs">0</b><span>cigarrillos evitados</span></div>
-    <button class="cnt" data-tab="dinero"><i>💰</i><b id="st-money">0</b><span>ahorrado</span></button>
-  </div>
-  <div class="row muted small" style="margin:-2px 4px 12px">
-    <span class="grow">Calculado con ${s.profile.cigsPerDay} cig/día · cajetilla de ${s.profile.packSize} a ${s.profile.packPrice} ${esc(s.profile.currency)}</span>
-    <button class="btn small ghost" id="go-habit">Ajustar</button>
-  </div>
-  <div class="grid2" style="margin-bottom:12px">
-    <div class="stat"><b id="st-life">0</b><span>de vida recuperada (est.)</span></div>
-    <div class="stat"><b>${s.cravings.length}</b><span>antojos vencidos</span></div>
-  </div>
-
   <section class="card">
-    <div class="row"><h3 class="grow">Misiones de hoy</h3><span class="tag">${(s.quests[key] || { done: 0 }).done}/3 · +${10 * ph.xpMult} XP c/u</span></div>
-    ${qs.map(q => `<button class="quest ${qd[q.id] ? 'done' : ''}" data-quest="${q.id}"><span class="chk">${qd[q.id] ? '✓' : ''}</span><span class="t">${esc(q.text)}</span></button>`).join('')}
-  </section>
-
-  <section class="card">
-    <h3>Check-in de hoy</h3>
-    ${ci ? `<p>${MOODS.find(m => m.v === ci.mood).e} Hecho. Cada día registrado construye tu racha de constancia (${E.checkinStreak(s.checkins, now)} 🔗).</p>`
-      : `<p class="muted">¿Cómo te sientes hoy? +${15 * ph.xpMult} XP</p>
-         <div class="moods">${MOODS.map(m => `<button class="mood" data-mood="${m.v}">${m.e}<small>${m.t}</small></button>`).join('')}</div>`}
+    <div class="row" style="align-items:flex-start"><span style="font-size:22px">💡</span><p class="grow" style="margin:2px 0 0">${esc(tip)}</p></div>
+    ${acc('phase', `${ph.emoji} Fase: ${ph.name}`, `<p class="muted" style="margin:4px 0 0">${esc(ph.desc)}</p>`, { cls: 'mini' })}
   </section>`;
 }
 
@@ -293,70 +317,204 @@ function viewProgreso() {
   const nic = E.nicotineLeft(h), co = E.coLeft(h);
   const f = x => x < 0.01 ? '<1%' : Math.round(x * 100) + '%';
   const { done } = E.milestoneState(s, now);
-  const dd = d, nEv = Object.keys(s.evals).length, todayEv = s.evals[E.dateKey(now)];
+  const nEv = Object.keys(s.evals).length, todayEv = s.evals[E.dateKey(now)];
   const first = Object.values(s.evals).reduce((a, e) => Math.min(a, e.t), Infinity);
   const series = EVAL_METRICS.map(m => ({ color: m.color, pts: E.evalSeries(s, m.k).map(x => ({ x: (x.t - first) / E.DAY, v: x.v })) }));
   const dom = E.domainScores(s, now);
   const readIds = new Set(Object.values(s.reflections).map(r => r.id));
-  const recent = Object.entries(s.reflections).sort((a, b) => b[1].t - a[1].t).slice(0, 8);
-  return `
-  <h2>Tu fortaleza mental</h2>
-  <section class="card">
-    <div class="row muted small"><span class="grow">🧠 Muros: técnicas aprendidas</span><b>${MENTE.filter(m => readIds.has(m.id)).length}/${MENTE.length}</b></div>
-    <div class="bricks">${MENTE.map(m => `<i class="${readIds.has(m.id) ? 'on' : ''}"></i>`).join('')}</div>
-    ${s.showFaith ? `<div class="row muted small" style="margin-top:10px"><span class="grow">✝️ Cimientos: pasajes meditados</span><b>${FE.filter(f => readIds.has(f.id)).length}/${FE.length}</b></div>
-    <div class="bricks fe">${FE.map(f => `<i class="${readIds.has(f.id) ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-    ${recent.length ? `<div style="margin-top:12px">${recent.map(([, r]) => { const e = FE.find(x => x.id === r.id) || MENTE.find(x => x.id === r.id); return e ? `<button class="quest" data-reread="${r.id}"><span class="chk">${kindIcon(r.kind)}</span><span class="t">${esc(e.title)}</span></button>` : ''; }).join('')}</div>` : '<p class="muted small" style="margin-top:10px">Lee tus reflexiones diarias en Inicio: cada una añade una piedra a tu fortaleza.</p>'}
-  </section>
+  const recent = Object.entries(s.reflections).sort((a, b) => b[1].t - a[1].t).slice(0, 6);
+  const menteN = MENTE.filter(m => readIds.has(m.id)).length;
 
-  <h2>Evolución de tu personaje</h2>
-  <section class="card">
-    ${DOMAINS.map(dm => { const v = dom[dm.id], ti = v < 0.25 ? 0 : v < 0.5 ? 1 : v < 0.75 ? 2 : 3; return `<div class="dm"><div class="row"><span style="font-size:20px">${dm.icon}</span><b class="grow">${dm.label}</b><span class="muted small">${Math.round(v * 100)}%</span></div><div class="bar green" style="margin:6px 0 3px"><i style="width:${(v * 100).toFixed(0)}%"></i></div><div class="muted small">${dm.tiers[ti]}</div></div>`; }).join('')}
-    <p class="muted small">Tu personaje evoluciona con los días sin fumar y mejora más rápido con tus hábitos: completa misiones de cuerpo, mente y orden. Si recaes, conserva parte de lo ganado.</p>
-  </section>
-
-  <h2>¿Cómo te encuentras?</h2>
-  <section class="card">
-    <p class="muted">${nEv ? 'Tu autoevaluación frente a tu punto de partida.' : 'Puntúa de 1 a 5 cómo estás en respiración, sueño, energía y olfato/gusto. La primera vez será tu punto de partida y verás cuánto mejoras.'}</p>
-    ${nEv ? EVAL_METRICS.map(m => {
-      const ser = E.evalSeries(s, m.k), last = ser.length ? ser[ser.length - 1].v : 0, dl = E.evalDelta(s, m.k);
-      return `<div class="ev" style="padding:10px 0"><div class="ic">${m.icon}</div><div class="grow"><div class="row"><b class="grow">${m.label}</b>
-        <span style="color:${m.color};font-weight:800">${last || '–'}/5</span>
-        ${ser.length > 1 ? `<span class="tag" style="color:${dl > 0 ? 'var(--good)' : dl < 0 ? '#ff8aa0' : 'var(--mute)'}">${dl > 0 ? '▲ +' : dl < 0 ? '▼ ' : '= '}${dl}</span>` : ''}</div>
-        <div class="muted small">${m.hint(dd)}</div></div></div>`;
-    }).join('') : ''}
-    ${nEv >= 2 ? `${evalChart(series)}<div class="legend">${EVAL_METRICS.map(m => `<span><i style="background:${m.color}"></i>${m.label}</span>`).join('')}</div>` : ''}
-    <button class="btn" id="eval-open" style="margin-top:12px">${todayEv ? 'Actualizar la de hoy' : nEv ? `Evaluarme hoy (+${20 * E.phaseFor(dd).xpMult} XP)` : 'Hacer mi primera evaluación'}</button>
-    <p class="muted small">Orientativo: tu percepción es lo que importa. Los primeros días el sueño y la energía pueden empeorar antes de mejorar.</p>
-  </section>
-
-  <h2>Tu cuerpo ahora</h2>
-  <div class="rings">
-    ${ring(nic, '#ff7a45', f(nic), 'Nicotina en sangre (est.)')}
-    ${ring(co, '#ffd23d', f(co), 'Monóxido de carbono (est.)')}
-    ${ring(E.physicalCraving(d) / 100, '#ff6b3d', Math.round(E.physicalCraving(d)), 'Deseo físico (modelo)')}
-    ${ring(E.psychCraving(d) / 100, '#5ec8ff', Math.round(E.psychCraving(d)), 'Deseo psicológico (modelo)')}
-  </div>
-  <p class="muted small" style="margin:8px 4px">Estimaciones con vida media de la nicotina ≈ 2 h y del monóxido ≈ 5 h. Los modelos de deseo son orientativos: cada persona es distinta.</p>
-
-  <h2>Mapa del deseo</h2>
-  <section class="card">
-    ${cravingChart(d)}
-    <div class="legend"><span><i style="background:#ff6b3d"></i>Deseo físico</span><span><i style="background:#5ec8ff"></i>Deseo psicológico</span><span>▮ Tú estás aquí</span></div>
-    <p class="muted small">El deseo físico (la nicotina) sube hasta el día 2–3 y desaparece hacia las 3 semanas. El psicológico (rutinas y gatillos) baja más despacio, hasta los ~2–3 meses; según Allen Carr, mucho de él es una creencia que se deshace al verla con claridad. Entre los días 7 y 21 el cuerpo ya no duele y es cuando más gente recae.</p>
-  </section>
-
-  <h2>Línea de tiempo · ${done.length}/${MILESTONES.length}</h2>
-  <section class="card tl">
-    ${MILESTONES.map(m => {
+  const tabs = seg('progreso', [['cuerpo', 'Cuerpo'], ['evolucion', 'Evolución'], ['fortaleza', 'Fortaleza'], ['hitos', 'Hitos', `${done.length}/${MILESTONES.length}`]], sub.progreso);
+  let body = '';
+  if (sub.progreso === 'cuerpo') {
+    body = `<div class="grid2" style="margin-bottom:10px">
+        <div class="stat"><b id="st-life">0</b><span>de vida recuperada (est.)</span></div>
+        <div class="stat"><b>${s.cravings.length}</b><span>antojos vencidos</span></div></div>
+      <div class="rings">
+        ${ring(nic, '#ff7a45', f(nic), 'Nicotina en sangre (est.)')}
+        ${ring(co, '#d9a400', f(co), 'Monóxido de carbono (est.)')}
+        ${ring(E.physicalCraving(d) / 100, '#ff6b3d', Math.round(E.physicalCraving(d)), 'Deseo físico (modelo)')}
+        ${ring(E.psychCraving(d) / 100, '#2f6fb3', Math.round(E.psychCraving(d)), 'Deseo psicológico (modelo)')}
+      </div>
+      ${acc('bodynote', 'Cómo se calcula', '<p class="muted small">Estimaciones con vida media de la nicotina ≈ 2 h y del monóxido ≈ 5 h. Los modelos de deseo son orientativos: cada persona es distinta.</p>', { cls: 'mini' })}
+      <h2>Mapa del deseo</h2>
+      <section class="card">
+        ${cravingChart(d)}
+        <div class="legend"><span><i style="background:#ff6b3d"></i>Físico</span><span><i style="background:#2f6fb3"></i>Psicológico</span><span>▮ Tú estás aquí</span></div>
+        ${acc('cravnote', 'Leer el mapa', '<p class="muted small">El deseo físico (la nicotina) sube hasta el día 2–3 y desaparece hacia las 3 semanas. El psicológico (rutinas y gatillos) baja más despacio, hasta los ~2–3 meses. Entre los días 7 y 21 el cuerpo ya no duele y es cuando más gente recae.</p>', { cls: 'mini' })}
+      </section>`;
+  } else if (sub.progreso === 'evolucion') {
+    body = `<section class="card">
+        ${DOMAINS.map(dm => { const v = dom[dm.id], ti = v < 0.25 ? 0 : v < 0.5 ? 1 : v < 0.75 ? 2 : 3; return `<div class="dm"><div class="row"><span style="font-size:20px">${dm.icon}</span><b class="grow">${dm.label}</b><span class="muted small">${Math.round(v * 100)}%</span></div><div class="bar green" style="margin:6px 0 3px"><i style="width:${(v * 100).toFixed(0)}%"></i></div><div class="muted small">${dm.tiers[ti]}</div></div>`; }).join('')}
+        <p class="muted small">Tu personaje evoluciona con los días sin fumar y mejora más rápido con tus hábitos: completa misiones de cuerpo, mente y orden. Si recaes, conserva parte de lo ganado.</p>
+      </section>
+      <h2>¿Cómo te encuentras?</h2>
+      <section class="card">
+        <p class="muted">${nEv ? 'Tu autoevaluación frente a tu punto de partida.' : 'Puntúa de 1 a 5 cómo estás en respiración, sueño, energía y olfato/gusto. La primera vez será tu punto de partida.'}</p>
+        ${nEv ? EVAL_METRICS.map(m => {
+          const ser = E.evalSeries(s, m.k), last = ser.length ? ser[ser.length - 1].v : 0, dl = E.evalDelta(s, m.k);
+          return `<div class="ev" style="padding:10px 0"><div class="ic">${m.icon}</div><div class="grow"><div class="row"><b class="grow">${m.label}</b>
+            <span style="color:${m.color};font-weight:800">${last || '–'}/5</span>
+            ${ser.length > 1 ? `<span class="tag" style="color:${dl > 0 ? 'var(--good)' : dl < 0 ? '#b3263e' : 'var(--mute)'}">${dl > 0 ? '▲ +' : dl < 0 ? '▼ ' : '= '}${dl}</span>` : ''}</div>
+            <div class="muted small">${m.hint(d)}</div></div></div>`;
+        }).join('') : ''}
+        ${nEv >= 2 ? `${evalChart(series)}<div class="legend">${EVAL_METRICS.map(m => `<span><i style="background:${m.color}"></i>${m.label}</span>`).join('')}</div>` : ''}
+        <button class="btn" id="eval-open" style="margin-top:12px">${todayEv ? 'Actualizar la de hoy' : nEv ? `Evaluarme hoy (+${20 * E.phaseFor(d).xpMult} XP)` : 'Hacer mi primera evaluación'}</button>
+        <p class="muted small">Orientativo: tu percepción es lo que importa. Los primeros días el sueño y la energía pueden empeorar antes de mejorar.</p>
+      </section>`;
+  } else if (sub.progreso === 'fortaleza') {
+    body = `<section class="card">
+        <div class="row muted small"><span class="grow">🧠 Muros: técnicas aprendidas</span><b>${menteN}/${MENTE.length}</b></div>
+        <div class="bricks">${MENTE.map(m => `<i class="${readIds.has(m.id) ? 'on' : ''}"></i>`).join('')}</div>
+        ${s.showFaith ? `<div class="row muted small" style="margin-top:12px"><span class="grow">✝️ Cimientos: pasajes meditados</span><b>${FE.filter(x => readIds.has(x.id)).length}/${FE.length}</b></div>
+        <div class="bricks fe">${FE.map(x => `<i class="${readIds.has(x.id) ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+      </section>
+      <h2>Últimas lecturas</h2>
+      <section class="card">${recent.length ? recent.map(([, r]) => { const e = FE.find(x => x.id === r.id) || MENTE.find(x => x.id === r.id); return e ? `<button class="quest" data-reread="${r.id}"><span class="chk" style="border:0">${kindIcon(r.kind)}</span><span class="t">${esc(e.title)}</span></button>` : ''; }).join('') : '<p class="muted">Lee tus reflexiones diarias en Hoy: cada una añade una piedra a tu fortaleza.</p>'}</section>`;
+  } else {
+    const upcoming = MILESTONES.filter(m => m.min * 60000 > el).slice(0, 4);
+    const row = m => {
       const got = m.min * 60000 <= el;
-      const eta = got ? '' : `en ${E.formatDuration(m.min * 60000 - el, true)}`;
       return `<div class="ev ${got ? '' : 'locked'}"><div class="ic">${got ? m.icon : '🔒'}</div><div class="grow">
-        <div class="row"><b class="grow">${esc(m.title)}</b><span class="tag ${m.kind}">${m.kind === 'health' ? 'salud' : m.kind === 'psych' ? 'mente' : 'resistencia'}</span></div>
+        <div class="row"><b class="grow">${esc(m.title)}</b><span class="tag ${m.kind}">${KIND_LABEL[m.kind]}</span></div>
         <div class="muted small">${esc(m.text)}</div>
-        <div class="meta">${got ? '✔ conseguido' : eta} · +${m.xp} XP${m.src ? ' · ' + esc(m.src) : ''}</div></div></div>`;
-    }).join('')}
-  </section>`;
+        <div class="meta">${got ? '✔ conseguido' : `en ${E.formatDuration(m.min * 60000 - el, true)}`} · +${m.xp} XP${m.src ? ' · ' + esc(m.src) : ''}</div></div></div>`;
+    };
+    body = `<h2 style="margin-top:4px">Próximos</h2><section class="card tl">${upcoming.map(row).join('') || '<p class="muted">¡Los has conseguido todos!</p>'}</section>
+      ${acc('hitosdone', 'Conseguidos', `<div class="tl">${done.slice().reverse().map(row).join('')}</div>`, { hint: `${done.length}` })}`;
+  }
+  return `<div class="top"><h1>Progreso</h1></div>${tabs}${body}`;
+}
+
+function viewDinero() {
+  const s = S.get(), now = Date.now(), p = s.profile, cur = esc(p.currency);
+  const daily = E.dailySaving(p), bal = E.balance(s, now);
+  const saved = E.moneySaved(E.lifetimeMs(s, now), p), spent = E.spentTotal(s);
+  const plan = E.goalPlan(s, now), bought = s.goals.filter(g => g.boughtAt);
+  const m = n => `${n.toFixed(n < 100 ? 2 : 0)} ${cur}`;
+  const horizons = [['1 semana', 7], ['1 mes', 30], ['3 meses', 91], ['6 meses', 182], ['1 año', 365], ['5 años', 1825], ['10 años', 3650]];
+  const dt = new Date(now + 86400000 * 30);
+  const tabs = seg('dinero', [['resumen', 'Resumen'], ['metas', 'Metas', plan.length || undefined], ['cuentas', 'Cuentas'], ['retro', 'Retrospectiva']], sub.dinero);
+  let body = '';
+  if (sub.dinero === 'resumen') {
+    body = `<section class="card hero">
+        <div class="muted">Disponible para gastar</div>
+        <div class="clock bignum" style="margin:6px 0"><div class="u"><b id="bal-live" style="font-size:46px;color:var(--lime)">${m(bal)}</b></div></div>
+        <div class="muted small">Ahorrado en total ${m(saved)}${spent ? ` · gastado en metas ${m(spent)}` : ''}</div>
+      </section>
+      <div class="grid2" style="margin-bottom:10px">
+        <div class="stat"><b>${m(daily)}</b><span>al día</span></div><div class="stat"><b>${m(daily * 7)}</b><span>a la semana</span></div>
+        <div class="stat"><b>${m(daily * 30.4)}</b><span>al mes</span></div><div class="stat"><b>${m(daily * 365)}</b><span>al año</span></div>
+      </div>
+      <div class="row muted small" style="margin:0 4px 6px"><span class="grow">${p.cigsPerDay} cig/día · cajetilla de ${p.packSize} a ${p.packPrice} ${cur}</span><button class="btn small ghost" id="go-habit">Ajustar</button></div>
+      <h2>Proyección</h2>
+      <section class="card">
+        <div class="pills">${[['1 mes', 30], ['6 meses', 182], ['1 año', 365], ['5 años', 1825], ['10 años', 3650]].map(([l, dd]) => `<button class="pill ${projDays === dd ? 'on' : ''}" data-proj="${dd}">${l}</button>`).join('')}</div>
+        ${projectionChart(bal, daily, plan.map(x => x.goal), projDays, p.currency)}
+        ${acc('projtable', 'Ver tabla', horizons.map(([l, dd]) => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="grow">En ${l}</span><span class="muted small">+${m(daily * dd)}</span><b style="min-width:92px;text-align:right">${m(bal + daily * dd)}</b></div>`).join('') + '<p class="muted small">Supone que no fumas ni un cigarrillo más y que el precio no cambia.</p>', { cls: 'mini' })}
+      </section>`;
+  } else if (sub.dinero === 'metas') {
+    body = `<section class="card">
+        ${plan.length ? plan.map((x, i) => {
+          const g = x.goal, pct = Math.min(1, Math.max(0, bal / g.price)), ok = bal >= g.price;
+          return `<div class="goal"><div class="row"><span style="font-size:26px">${g.icon || '🎯'}</span><div class="grow"><b>${esc(g.name)}</b><div class="muted small">${m(g.price)}</div></div>
+            <button class="btn small ghost" data-gup="${g.id}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="btn small ghost" data-gdel="${g.id}">✕</button></div>
+            <div class="bar green" style="margin:8px 0 4px"><i style="width:${(pct * 100).toFixed(0)}%"></i></div>
+            <div class="muted small">${ok ? '✅ Ya tienes el dinero' : `Te faltan ${m(g.price - bal)} · lo tendrás el <b>${x.own ? fdate(x.own) : '—'}</b> (${x.own ? 'en ' + fin(x.own, now) : ''})`}</div>
+            ${plan.length > 1 && i > 0 ? `<div class="muted small">Comprando la lista en orden: <b>${x.seq ? fdate(x.seq) : '—'}</b> (acumulado ${m(x.cum)})</div>` : ''}
+            ${ok ? `<button class="btn good small" data-gbuy="${g.id}" style="margin-top:8px">Comprar y descontar</button>` : ''}</div>`;
+        }).join('') : '<p class="muted">Añade cosas que te gustaría comprarte con el dinero del tabaco y verás cuándo podrás permitírtelas.</p>'}
+      </section>
+      ${acc('addgoal', '➕ Añadir una meta', `<div class="row"><select id="g-icon" style="width:72px">${GOAL_ICONS.map(i => `<option>${i}</option>`).join('')}</select><input id="g-name" placeholder="Meta (ej.: auriculares)" maxlength="40"></div>
+        <div class="row" style="margin-top:8px"><input id="g-price" type="number" min="1" step="1" placeholder="Precio ${cur}"><button class="btn small" id="g-add">Añadir</button></div>`, { open: !plan.length })}
+      ${bought.length ? acc('bought', 'Comprado', bought.slice().reverse().map(g => `<div class="row" style="padding:6px 0"><span style="font-size:22px">${g.icon || '🎯'}</span><span class="grow">${esc(g.name)}<div class="muted small">${fdate(g.boughtAt)}</div></span><b>${m(g.price)}</b><button class="btn small ghost" data-gundo="${g.id}">Deshacer</button></div>`).join(''), { hint: `${bought.length}` }) : ''}`;
+  } else if (sub.dinero === 'cuentas') {
+    body = `<section class="card">
+        <label style="margin-top:0">¿Cuánto tendré el día…?</label>
+        <input type="date" id="calc-date" value="${dt.toISOString().slice(0, 10)}" min="${new Date(now).toISOString().slice(0, 10)}">
+        <div class="calc" id="calc-date-out"></div>
+        <label>¿Cuándo tendré…? (${cur})</label>
+        <input type="number" id="calc-amt" min="1" placeholder="Ej.: 500">
+        <div class="calc" id="calc-amt-out"></div>
+      </section>`;
+  } else {
+    body = retroHtml(s, now);
+  }
+  return `<div class="top"><h1>Dinero</h1></div>${tabs}${body}`;
+}
+
+function viewLogros() {
+  const s = S.get();
+  const cats = [...new Set(ACHIEVEMENTS.map(a => a.cat))];
+  const earned = ACHIEVEMENTS.filter(a => s.earned[a.id]).sort((a, b) => s.earned[b.id] - s.earned[a.id]);
+  const keep = a => achFilter === 'all' || (achFilter === 'got' ? !!s.earned[a.id] : !s.earned[a.id]);
+  const lists = cats.map(c => [c, ACHIEVEMENTS.filter(a => a.cat === c)]);
+  let firstOpen = true;
+  return `<div class="top"><h1>Logros</h1></div>
+  <section class="card dark">
+    <div class="row"><div class="grow"><div style="font-size:34px;font-weight:900;letter-spacing:-.03em">${earned.length}<span class="muted" style="font-size:16px"> / ${ACHIEVEMENTS.length}</span></div>
+      <div class="muted small">logros conseguidos</div></div>
+      <div style="font-size:26px;letter-spacing:4px">${earned.slice(0, 4).map(a => a.icon).join('') || '🔒'}</div></div>
+    <div class="bar" style="margin-top:10px"><i style="width:${(earned.length / ACHIEVEMENTS.length * 100).toFixed(1)}%;background:var(--lime)"></i></div>
+    <p class="muted small" style="margin-top:8px">Los hitos de salud por tiempo están en Progreso › Hitos. Aquí ganas logros por cada acción que te mantiene firme.</p>
+  </section>
+  <div class="pills">${[['all', 'Todos'], ['got', 'Conseguidos'], ['todo', 'Por conseguir']].map(([k, l]) => `<button class="pill ${achFilter === k ? 'on' : ''}" data-achf="${k}">${l}</button>`).join('')}</div>
+  ${lists.map(([c, list]) => {
+    const shown = list.filter(keep);
+    if (!shown.length) return '';
+    const n = list.filter(a => s.earned[a.id]).length;
+    const open = firstOpen; firstOpen = false;
+    return acc('ach_' + c, c, `<div class="achs">${shown.map(a => {
+      const ok = !!s.earned[a.id];
+      return `<div class="ach ${ok ? 'got' : 'locked'}"><div class="i">${ok ? a.icon : '🔒'}</div><b>${esc(a.title)}</b><small>${ok ? '+' + a.xp + ' XP' : esc(a.hint)}</small></div>`;
+    }).join('')}</div>`, { open, hint: `${n}/${list.length}` });
+  }).join('')}`;
+}
+
+function viewYo() {
+  const s = S.get(), now = Date.now(), p = s.profile, demo = S.isDemo();
+  const best = s.attempts.reduce((a, t) => Math.max(a, t.ms), 0);
+  const lv = E.levelFromXp(E.totalXp(s, now));
+  return `<div class="top"><h1>Yo</h1></div>
+  <section class="card hero" style="text-align:left">
+    <div class="grid2">
+      <div><b style="font-size:24px">Nivel ${lv.level}</b><div class="muted small">${lv.name} · ${num(E.totalXp(s, now))} XP</div></div>
+      <div><b style="font-size:24px">${E.formatDuration(Math.max(best, E.elapsedMs(s, now)), true)}</b><div class="muted small">mejor racha</div></div>
+      <div><b style="font-size:24px">${s.attempts.length}</b><div class="muted small">recaídas superadas</div></div>
+      <div><b style="font-size:24px">${s.breaths}</b><div class="muted small">rondas de respiración</div></div>
+    </div>
+  </section>
+
+  ${acc('razones', '💚 Mis razones', `<div id="reasons">${s.reasons.map((r, i) => `<span class="chip">${esc(r)}<button data-delreason="${i}" aria-label="Quitar">✕</button></span>`).join('') || '<p class="muted">Escribe por qué dejas de fumar. Te las mostraré cuando pulses SOS.</p>'}</div>
+    <div class="row" style="margin-top:8px"><input id="reason-in" placeholder="Ej.: poder correr con mis hijos" maxlength="120"><button class="btn small" id="reason-add">Añadir</button></div>`, { open: true })}
+
+  ${acc('habit', '🚬 Mi hábito', `<div class="grid2">
+      <div><label>Cigarrillos al día</label><input type="number" id="p-cigs" min="1" value="${p.cigsPerDay}"></div>
+      <div><label>Por cajetilla</label><input type="number" id="p-size" min="1" value="${p.packSize}"></div>
+      <div><label>Precio cajetilla</label><input type="number" id="p-price" min="0" step="0.1" value="${p.packPrice}"></div>
+      <div><label>Moneda</label><input id="p-cur" maxlength="4" value="${esc(p.currency)}"></div>
+      <div><label>Años fumando</label><input type="number" id="p-years" min="0" max="80" value="${p.years || 0}"></div>
+    </div>
+    <label>Último cigarrillo (inicio de la racha)</label>
+    <input type="datetime-local" id="p-quit" value="${toLocalInput(s.quitAt)}" max="${toLocalInput(now)}">
+    <button class="btn ghost" id="p-save" style="margin-top:12px">Guardar cambios</button>`)}
+
+  ${acc('slipbox', '🌱 Si has fumado', `<p class="muted">Regístralo sin culpa: no pierdes XP, logros ni tu mejor racha, solo se reinicia el reloj de la nicotina.</p>
+    <button class="btn danger" id="slip">He fumado…</button>`)}
+
+  ${s.attempts.length ? acc('historial', '🗓️ Historial', s.attempts.slice().reverse().map(a =>
+    `<div class="row" style="padding:6px 0"><span class="grow">${new Date(a.start).toLocaleDateString('es-ES')}</span><b>${E.formatDuration(a.ms, true)}</b></div>${a.why ? `<div class="muted small">${esc(a.why)}</div>` : ''}`).join(''), { hint: `${s.attempts.length}` }) : ''}
+
+  ${acc('ajustes', '⚙️ Ajustes', `<div class="row"><span class="grow">Notificaciones</span><button class="btn small ghost" id="notif">${s.notif ? 'Activadas' : 'Activar'}</button></div>
+    <div class="row" style="margin-top:10px"><span class="grow">Reflexiones de fe (pasajes bíblicos)</span><button class="btn small ghost" id="faith">${s.showFaith ? 'Activadas' : 'Ocultas'}</button></div>`)}
+
+  ${demo ? '' : acc('datos', '💾 Mis datos', `<div class="row"><button class="btn small ghost grow" id="export">Exportar copia</button><button class="btn small ghost grow" id="import">Importar</button></div>
+    <button class="btn small danger" id="wipe" style="margin-top:10px">Borrar todo</button>`)}
+
+  ${acc('ayuda', '❓ Ayuda y acerca de', `<div class="row"><button class="btn small ghost grow" id="tutorial">Ver presentación</button>${demo ? '' : '<button class="btn small ghost grow" id="demo-start">Modo ejemplo</button>'}</div>
+    <p class="muted small" style="margin-top:12px">Versión: build ${buildInfo.build || 'dev'}${buildInfo.sha ? ' · ' + esc(String(buildInfo.sha).slice(0, 7)) : ''}${isNative() ? '' : ' · web'}</p>
+    <p class="muted small">Datos de salud: OMS, CDC, American Cancer Society y American Heart Association; tiempos orientativos. Esta app no sustituye el consejo médico. Si quieres apoyo farmacológico (parches, vareniclina…), consúltalo con tu médico.</p>`)}`;
 }
 
 function retroRange(now) {
@@ -413,139 +571,6 @@ function retroHtml(s, now) {
     <div class="stat"><b>${E.formatLife(hist.hours * 60)}</b><span>dedicadas a fumar</span></div><div class="stat"><b>${E.formatLife(hist.lifeMin)}</b><span>de vida perdida (est.)</span></div></div></section>` : ''}`;
 }
 
-function viewDinero() {
-  const s = S.get(), now = Date.now(), p = s.profile, cur = esc(p.currency);
-  const daily = E.dailySaving(p), bal = E.balance(s, now);
-  const saved = E.moneySaved(E.lifetimeMs(s, now), p), spent = E.spentTotal(s);
-  const plan = E.goalPlan(s, now), bought = s.goals.filter(g => g.boughtAt);
-  const m = n => `${n.toFixed(n < 100 ? 2 : 0)} ${cur}`;
-  const horizons = [['1 semana', 7], ['1 mes', 30], ['3 meses', 91], ['6 meses', 182], ['1 año', 365], ['5 años', 1825], ['10 años', 3650]];
-  const dt = new Date(now + 86400000 * 30);
-  return `
-  <h2>Tu presupuesto</h2>
-  <section class="card hero">
-    <div class="muted">Disponible para gastar</div>
-    <div class="clock" style="margin:6px 0"><div class="u" style="min-width:0"><b id="bal-live" style="font-size:46px;color:var(--good)">${m(bal)}</b></div></div>
-    <div class="muted small">Ahorrado en total ${m(saved)}${spent ? ` · gastado en metas ${m(spent)}` : ''}</div>
-  </section>
-  <div class="grid2" style="margin-bottom:12px">
-    <div class="stat"><b>${m(daily)}</b><span>al día</span></div>
-    <div class="stat"><b>${m(daily * 7)}</b><span>a la semana</span></div>
-    <div class="stat"><b>${m(daily * 30.4)}</b><span>al mes</span></div>
-    <div class="stat"><b>${m(daily * 365)}</b><span>al año</span></div>
-  </div>
-  <div class="row muted small" style="margin:0 4px 6px"><span class="grow">${p.cigsPerDay} cig/día · cajetilla de ${p.packSize} a ${p.packPrice} ${cur}</span><button class="btn small ghost" id="go-habit">Ajustar</button></div>
-
-  <h2>Proyección</h2>
-  <section class="card">
-    <div class="row" style="flex-wrap:wrap;margin-bottom:8px">${[['1 mes', 30], ['6 meses', 182], ['1 año', 365], ['5 años', 1825], ['10 años', 3650]]
-      .map(([l, d]) => `<button class="btn small ${projDays === d ? '' : 'ghost'}" data-proj="${d}">${l}</button>`).join('')}</div>
-    ${projectionChart(bal, daily, plan.map(x => x.goal), projDays, p.currency)}
-    <div style="margin-top:8px">${horizons.map(([l, d]) => `<div class="row" style="padding:5px 0;border-top:1px solid var(--line)"><span class="grow">En ${l}</span><span class="muted small">+${m(daily * d)}</span><b style="min-width:92px;text-align:right">${m(bal + daily * d)}</b></div>`).join('')}</div>
-    <p class="muted small">Supone que no fumas ni un cigarrillo más y que el precio no cambia. Con la inflación del tabaco, el ahorro real suele ser mayor.</p>
-  </section>
-
-  <h2>Metas de compra</h2>
-  <section class="card">
-    ${plan.length ? plan.map((x, i) => {
-      const g = x.goal, pct = Math.min(1, Math.max(0, bal / g.price)), ok = bal >= g.price;
-      return `<div class="goal"><div class="row"><span style="font-size:26px">${g.icon || '🎯'}</span><div class="grow"><b>${esc(g.name)}</b><div class="muted small">${m(g.price)}</div></div>
-        <button class="btn small ghost" data-gup="${g.id}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="btn small ghost" data-gdel="${g.id}">✕</button></div>
-        <div class="bar green" style="margin:8px 0 4px"><i style="width:${(pct * 100).toFixed(0)}%"></i></div>
-        <div class="muted small">${ok ? '✅ Ya tienes el dinero' : `Te faltan ${m(g.price - bal)} · lo tendrás el <b>${x.own ? fdate(x.own) : '—'}</b> (${x.own ? 'en ' + fin(x.own, now) : ''})`}</div>
-        ${plan.length > 1 && i > 0 ? `<div class="muted small">Comprando la lista en orden: <b>${x.seq ? fdate(x.seq) : '—'}</b> (acumulado ${m(x.cum)})</div>` : ''}
-        ${ok ? `<button class="btn good small" data-gbuy="${g.id}" style="margin-top:8px">Comprar y descontar</button>` : ''}</div>`;
-    }).join('') : '<p class="muted">Añade cosas que te gustaría comprarte con el dinero del tabaco y verás cuándo podrás permitírtelas.</p>'}
-    <div class="row" style="margin-top:12px"><select id="g-icon" style="width:72px">${GOAL_ICONS.map(i => `<option>${i}</option>`).join('')}</select><input id="g-name" placeholder="Meta (ej.: auriculares)" maxlength="40"></div>
-    <div class="row" style="margin-top:8px"><input id="g-price" type="number" min="1" step="1" placeholder="Precio ${cur}"><button class="btn small" id="g-add">Añadir</button></div>
-  </section>
-
-  <h2>Cuentas adelantadas</h2>
-  <section class="card">
-    <label style="margin-top:0">¿Cuánto tendré el día…?</label>
-    <input type="date" id="calc-date" value="${dt.toISOString().slice(0, 10)}" min="${new Date(now).toISOString().slice(0, 10)}">
-    <div class="calc" id="calc-date-out"></div>
-    <label>¿Cuándo tendré…? (${cur})</label>
-    <input type="number" id="calc-amt" min="1" placeholder="Ej.: 500">
-    <div class="calc" id="calc-amt-out"></div>
-  </section>
-
-  ${retroHtml(s, now)}
-
-  ${bought.length ? `<h2>Comprado</h2><section class="card">${bought.slice().reverse().map(g => `<div class="row" style="padding:6px 0"><span style="font-size:22px">${g.icon || '🎯'}</span><span class="grow">${esc(g.name)}<div class="muted small">${fdate(g.boughtAt)}</div></span><b>${m(g.price)}</b><button class="btn small ghost" data-gundo="${g.id}">Deshacer</button></div>`).join('')}</section>` : ''}`;
-}
-
-function viewLogros() {
-  const s = S.get();
-  const cats = [...new Set(ACHIEVEMENTS.map(a => a.cat))];
-  const got = ACHIEVEMENTS.filter(a => s.earned[a.id]).length;
-  return `
-  <h2>Logros · ${got}/${ACHIEVEMENTS.length}</h2>
-  <p class="muted small" style="margin:0 4px 6px">Los hitos de salud por tiempo están en la pestaña Salud. Aquí ganas logros por cada acción que te mantiene firme.</p>
-  ${cats.map(c => `<h2>${c}</h2><div class="achs">${ACHIEVEMENTS.filter(a => a.cat === c).map(a => {
-    const ok = !!s.earned[a.id];
-    return `<div class="ach ${ok ? 'got' : 'locked'}"><div class="i">${ok ? a.icon : '🔒'}</div><b>${esc(a.title)}</b><small>${ok ? '+' + a.xp + ' XP' : esc(a.hint)}</small></div>`;
-  }).join('')}</div>`).join('')}`;
-}
-
-function viewYo() {
-  const s = S.get(), now = Date.now(), p = s.profile;
-  const best = s.attempts.reduce((a, t) => Math.max(a, t.ms), 0);
-  const lv = E.levelFromXp(E.totalXp(s, now));
-  return `
-  <h2>Resumen</h2>
-  <section class="card">
-    <div class="grid2">
-      <div><b style="font-size:22px">Nivel ${lv.level}</b><div class="muted small">${lv.name} · ${num(E.totalXp(s, now))} XP</div></div>
-      <div><b style="font-size:22px">${E.formatDuration(Math.max(best, E.elapsedMs(s, now)), true)}</b><div class="muted small">mejor racha</div></div>
-      <div><b style="font-size:22px">${s.attempts.length}</b><div class="muted small">recaídas superadas</div></div>
-      <div><b style="font-size:22px">${s.breaths}</b><div class="muted small">rondas de respiración</div></div>
-    </div>
-  </section>
-
-  <h2>Mis razones</h2>
-  <section class="card">
-    <div id="reasons">${s.reasons.map((r, i) => `<span class="chip">${esc(r)}<button data-delreason="${i}" aria-label="Quitar">✕</button></span>`).join('') || '<p class="muted">Escribe por qué dejas de fumar. Te las mostraré en cada antojo.</p>'}</div>
-    <div class="row" style="margin-top:8px"><input id="reason-in" placeholder="Ej.: poder correr con mis hijos" maxlength="120"><button class="btn small" id="reason-add">Añadir</button></div>
-  </section>
-
-  <h2 id="habit">Mi hábito</h2>
-  <section class="card">
-    <div class="grid2">
-      <div><label>Cigarrillos al día</label><input type="number" id="p-cigs" min="1" value="${p.cigsPerDay}"></div>
-      <div><label>Cigarrillos por cajetilla</label><input type="number" id="p-size" min="1" value="${p.packSize}"></div>
-      <div><label>Precio cajetilla</label><input type="number" id="p-price" min="0" step="0.1" value="${p.packPrice}"></div>
-      <div><label>Moneda</label><input id="p-cur" maxlength="4" value="${esc(p.currency)}"></div>
-      <div><label>Años fumando</label><input type="number" id="p-years" min="0" max="80" value="${p.years || 0}"></div>
-    </div>
-    <label>Último cigarrillo (inicio de la racha)</label>
-    <input type="datetime-local" id="p-quit" value="${toLocalInput(s.quitAt)}" max="${toLocalInput(now)}">
-    <button class="btn ghost" id="p-save" style="margin-top:12px">Guardar cambios</button>
-  </section>
-
-  <h2>Recaída</h2>
-  <section class="card">
-    <p class="muted">Si has fumado, regístralo sin culpa: no pierdes XP, logros ni tu mejor racha, solo se reinicia el reloj de la nicotina.</p>
-    <button class="btn danger" id="slip">He fumado…</button>
-  </section>
-
-  ${s.attempts.length ? `<h2>Historial</h2><section class="card">${s.attempts.slice().reverse().map(a =>
-    `<div class="row" style="padding:6px 0"><span class="grow">${new Date(a.start).toLocaleDateString('es-ES')}</span><b>${E.formatDuration(a.ms, true)}</b></div>${a.why ? `<div class="muted small">${esc(a.why)}</div>` : ''}`).join('')}</section>` : ''}
-
-  <h2>App</h2>
-  <section class="card">
-    <div class="row"><span class="grow">Notificaciones de hitos</span><button class="btn small ghost" id="notif">${s.notif ? 'Activadas' : 'Activar'}</button></div>
-    <div class="row" style="margin-top:10px"><span class="grow">Reflexiones de fe (pasajes bíblicos)</span><button class="btn small ghost" id="faith">${s.showFaith ? 'Activadas' : 'Ocultas'}</button></div>
-    <div class="row" style="margin-top:10px"><button class="btn small ghost grow" id="export">Exportar copia</button><button class="btn small ghost grow" id="import">Importar</button></div>
-    <button class="btn small danger" id="wipe" style="margin-top:10px">Borrar todo</button>
-    <p class="muted small" style="margin-top:12px">Versión: build ${buildInfo.build || 'dev'}${buildInfo.sha ? ' · ' + esc(String(buildInfo.sha).slice(0, 7)) : ''}${isNative() ? '' : ' · web'}</p>
-    <p class="muted small">Datos de salud: OMS, CDC, American Cancer Society y American Heart Association; tiempos orientativos. Esta app no sustituye el consejo médico. Si quieres apoyo farmacológico (parches, vareniclina…), consúltalo con tu médico.</p>
-  </section>`;
-}
-
-/* ---------- eventos por vista ---------- */
-function goHabit() { tab = 'yo'; render(); setTimeout(() => { const h = document.getElementById('habit'); if (h) h.scrollIntoView(); }, 0); }
-
 function openEval() {
   const s = S.get(), now = Date.now(), key = E.dateKey(now);
   const prev = s.evals[key] || {};
@@ -575,21 +600,36 @@ function openEval() {
   };
 }
 
+/* ---------- eventos por vista ---------- */
+function goHabit() { tab = 'yo'; accState.habit = true; render(); setTimeout(() => { const h = document.querySelector('[data-acc="habit"]'); if (h) h.scrollIntoView(); }, 0); }
+
+function exitDemoMode() {
+  S.exitDemo(); demoDay = null;
+  S.update(s => { s.onboarded = true; });
+  tab = 'hoy'; render(); window.scrollTo(0, 0);
+}
+
+function startDemoMode() {
+  demoFaith = S.get().showFaith; demoDay = 21; showOb = false;
+  S.enterDemo(demoState(demoDay, Date.now(), demoFaith));
+  tab = 'hoy'; render(); window.scrollTo(0, 0);
+}
+
 const bindView = {
   progreso() {
-    document.getElementById('eval-open').onclick = openEval;
+    on('eval-open', openEval);
     document.querySelectorAll('[data-reread]').forEach(b => b.onclick = () => openReflectionById(b.dataset.reread));
   },
   dinero() {
     const $ = id => document.getElementById(id);
-    document.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => { projDays = +b.dataset.proj; render(); });
-    $('go-habit').onclick = goHabit;
-    $('g-add').onclick = () => {
+    document.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => { projDays = +b.dataset.proj; keepScroll(); });
+    on('go-habit', goHabit);
+    on('g-add', () => {
       const name = $('g-name').value.trim(), price = +$('g-price').value;
       if (!name || !(price > 0)) { toast('Pon nombre y precio'); return; }
       S.update(st => { st.goals.push({ id: 'g' + Date.now(), name, price, icon: $('g-icon').value }); });
       checkProgress(); render();
-    };
+    });
     document.querySelectorAll('[data-gdel]').forEach(b => b.onclick = () => { if (confirm('¿Quitar esta meta?')) { S.update(st => { st.goals = st.goals.filter(g => g.id !== b.dataset.gdel); }); render(); } });
     document.querySelectorAll('[data-gup]').forEach(b => b.onclick = () => {
       S.update(st => {
@@ -605,25 +645,29 @@ const bindView = {
       addEventXp(30, 'meta comprada'); confetti(); checkProgress(); render();
     });
     document.querySelectorAll('[data-gundo]').forEach(b => b.onclick = () => { S.update(st => { delete st.goals.find(g => g.id === b.dataset.gundo).boughtAt; }); render(); });
-    const now = Date.now(), st0 = S.get(), cur = esc(st0.profile.currency);
-    const calcDate = () => {
-      const v = $('calc-date').value; if (!v) { $('calc-date-out').innerHTML = ''; return; }
-      const ts = new Date(v + 'T12:00:00').getTime(), b = E.projectBalance(S.get(), Date.now(), ts);
-      $('calc-date-out').innerHTML = `El ${fdate(ts)} tendrás <b>${b.toFixed(0)} ${cur}</b> disponibles (+${(b - E.balance(S.get(), Date.now())).toFixed(0)} desde hoy).`;
-    };
-    const calcAmt = () => {
-      const a = +$('calc-amt').value; if (!(a > 0)) { $('calc-amt-out').innerHTML = ''; return; }
-      const ts = E.dateForAmount(S.get(), Date.now(), a);
-      $('calc-amt-out').innerHTML = ts ? (ts <= Date.now() ? 'Ya los tienes.' : `Los tendrás el <b>${fdate(ts)}</b> (en ${fin(ts, Date.now())}).`) : 'No es posible con tu ahorro actual.';
-    };
-    $('calc-date').oninput = calcDate; $('calc-amt').oninput = calcAmt; calcDate();
-    document.querySelectorAll('[data-retro]').forEach(b => b.onclick = () => { retro.k = b.dataset.retro; render(); });
-    if ($('rt-from')) { $('rt-from').onchange = () => { retro.from = $('rt-from').value; render(); }; $('rt-to').onchange = () => { retro.to = $('rt-to').value; render(); }; }
-    if (!S.get().retro && E.elapsedMs(S.get(), Date.now()) >= 7 * E.DAY) { S.update(st => { st.retro = true; }); checkProgress(); }
-    void now;
+    if ($('calc-date')) {
+      const cur = esc(S.get().profile.currency);
+      const calcDate = () => {
+        const v = $('calc-date').value; if (!v) { $('calc-date-out').innerHTML = ''; return; }
+        const ts = new Date(v + 'T12:00:00').getTime(), b = E.projectBalance(S.get(), Date.now(), ts);
+        $('calc-date-out').innerHTML = `El ${fdate(ts)} tendrás <b>${b.toFixed(0)} ${cur}</b> disponibles (+${(b - E.balance(S.get(), Date.now())).toFixed(0)} desde hoy).`;
+      };
+      const calcAmt = () => {
+        const a = +$('calc-amt').value; if (!(a > 0)) { $('calc-amt-out').innerHTML = ''; return; }
+        const ts = E.dateForAmount(S.get(), Date.now(), a);
+        $('calc-amt-out').innerHTML = ts ? (ts <= Date.now() ? 'Ya los tienes.' : `Los tendrás el <b>${fdate(ts)}</b> (en ${fin(ts, Date.now())}).`) : 'No es posible con tu ahorro actual.';
+      };
+      $('calc-date').oninput = calcDate; $('calc-amt').oninput = calcAmt; calcDate();
+    }
+    document.querySelectorAll('[data-retro]').forEach(b => b.onclick = () => { retro.k = b.dataset.retro; keepScroll(); });
+    if ($('rt-from')) { $('rt-from').onchange = () => { retro.from = $('rt-from').value; keepScroll(); }; $('rt-to').onchange = () => { retro.to = $('rt-to').value; keepScroll(); }; }
+    if (sub.dinero === 'retro' && !S.get().retro && E.elapsedMs(S.get(), Date.now()) >= 7 * E.DAY) { S.update(st => { st.retro = true; }); checkProgress(); }
+  },
+  logros() {
+    document.querySelectorAll('[data-achf]').forEach(b => b.onclick = () => { achFilter = b.dataset.achf; keepScroll(); });
   },
   hoy() {
-    document.getElementById('go-habit').onclick = goHabit;
+    document.querySelectorAll('[data-dtab]').forEach(b => b.onclick = () => { dayTab = b.dataset.dtab; keepScroll(); });
     document.querySelectorAll('[data-refl]').forEach(b => b.onclick = () => { const sl = findSlotByKey(b.dataset.refl) || todaySlots().find(x => x.key === b.dataset.refl); if (sl) openReflection(sl); });
     document.querySelectorAll('[data-quest]').forEach(b => b.onclick = () => {
       const key = E.dateKey(Date.now()), id = b.dataset.quest;
@@ -638,25 +682,27 @@ const bindView = {
         S.update(s => { s.quests[key].bonus = true; });
         addEventXp(20, '¡día perfecto!'); confetti();
       }
+      dayTab = null;
       checkProgress(); render();
     });
     document.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => {
       const key = E.dateKey(Date.now());
       S.update(s => { s.checkins[key] = { mood: +b.dataset.mood, t: Date.now() }; });
       addEventXp(15, 'check-in');
+      dayTab = null;
       checkProgress(); render();
     });
   },
   yo() {
     const $ = id => document.getElementById(id);
-    $('reason-add').onclick = () => {
+    on('reason-add', () => {
       const v = $('reason-in').value.trim();
       if (!v) return;
       S.update(s => { s.reasons.push(v); });
       checkProgress(); render();
-    };
+    });
     document.querySelectorAll('[data-delreason]').forEach(b => b.onclick = () => { S.update(s => { s.reasons.splice(+b.dataset.delreason, 1); }); render(); });
-    $('p-save').onclick = () => {
+    on('p-save', () => {
       const q = new Date($('p-quit').value).getTime();
       S.update(s => {
         s.profile = { ...s.profile,
@@ -666,34 +712,99 @@ const bindView = {
       });
       rescheduleAll();
       toast('Guardado'); render();
-    };
-    $('slip').onclick = openSlip;
-    $('faith').onclick = () => { S.update(st => { st.showFaith = !st.showFaith; }); rescheduleAll(); render(); };
-    $('notif').onclick = async () => {
+    });
+    on('slip', openSlip);
+    on('faith', () => { S.update(st => { st.showFaith = !st.showFaith; }); rescheduleAll(); render(); });
+    on('notif', async () => {
+      if (S.isDemo()) { toast('En el modo ejemplo no se activan notificaciones'); return; }
       if (!isNative()) { toast('Las notificaciones funcionan en la app Android'); return; }
       const ok = await askNotifPermission();
       S.update(s => { s.notif = ok; });
       if (ok) await rescheduleAll();
       toast(ok ? 'Notificaciones activadas' : 'Permiso denegado'); render();
-    };
-    $('export').onclick = () => {
+    });
+    on('export', () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([S.exportJson()], { type: 'application/json' }));
       a.download = `aire-copia-${E.dateKey(Date.now())}.json`; a.click();
-    };
-    $('import').onclick = () => {
+    });
+    on('import', () => {
       const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json';
       i.onchange = async () => {
         try { S.replaceAll(JSON.parse(await i.files[0].text())); toast('Copia importada'); render(); }
         catch { toast('Archivo no válido'); }
       };
       i.click();
-    };
-    $('wipe').onclick = () => {
+    });
+    on('wipe', () => {
       if (confirm('¿Borrar TODOS tus datos? No se puede deshacer.')) { S.replaceAll({}); rescheduleAll(); render(); }
-    };
+    });
+    on('tutorial', () => { showOb = true; obStep = 0; render(); window.scrollTo(0, 0); });
+    on('demo-start', startDemoMode);
   },
 };
+
+/* ---------- presentación inicial ---------- */
+function obSlides() {
+  const perDay = E.dailySaving({ cigsPerDay: 20, packSize: 20, packPrice: 6 });
+  return [
+    { theme: 'lime', em: '🫁', title: 'Bienvenido a Aire', text: 'Dejar de fumar como una aventura: una cuenta atrás, logros y un personaje que evoluciona contigo.',
+      opts: [['⏱️', 'Cuenta atrás en vivo', 'Cada minuto sin fumar suma'], ['🏆', 'Logros y niveles', 'Desde los primeros 10 minutos'], ['🧍', 'Un personaje que mejora', 'Crece con cada día sin humo']] },
+    { theme: 'blue', em: '🫀', title: 'Tu cuerpo empieza a sanar enseguida', text: 'No hay que esperar meses: hay hitos desde los primeros minutos.',
+      opts: [['❤️', '20 minutos', 'Pulso y tensión bajan'], ['🩸', '12 horas', 'Sangre sin monóxido'], ['👃', '2 días', 'Olfato y gusto mejoran'], ['🧠', '3 semanas', 'Fin de la dependencia física'], ['🧬', '66 días', 'El hábito deja de mandar']] },
+    { theme: 'ink', char: true, title: 'Mira cómo evoluciona', text: 'Tu personaje mejora con los días y con tus hábitos. Toca una etapa para verlo.' },
+    { theme: 'yellow', em: '💰', title: 'Lo que ahorras, a la vista', text: `Con 20 cigarrillos al día y la cajetilla a 6 €, ahorras ${perDay.toFixed(0)} € al día: unos ${(perDay * 365).toLocaleString('es-ES', { maximumFractionDigits: 0 })} € al año. Ponle metas y verás cuándo podrás permitírtelas.`,
+      opts: [['🎯', 'Metas de compra', 'Cuándo tendrás el dinero'], ['📈', 'Proyecciones', 'A 1, 5 y 10 años']] },
+    { theme: 'pink', em: '📖', title: 'Una reflexión al día', text: 'Lecturas breves sobre la mente y la adicción, con su nivel de evidencia, para construir tu fortaleza. Si quieres, también con pasajes bíblicos.', faith: true },
+    { theme: 'olive', em: '🆘', title: 'Y cuando llegue un antojo…', text: 'El botón SOS te muestra tu propio progreso, frases que te retan y te animan, un temporizador y una respiración guiada. Un antojo dura 3–5 minutos.' },
+    { theme: 'ink', final: true },
+  ];
+}
+
+function renderOnboarding() {
+  const sl = obSlides(), last = sl.length - 1;
+  obStep = Math.max(0, Math.min(last, obStep));
+  const o = sl[obStep], hasProfile = !!S.get().profile;
+  let art;
+  if (o.final) {
+    art = `<div class="ob-card ink"><div class="em">🚀</div><h1>¿Cómo quieres empezar?</h1>
+      <p>Puedes explorar la app con datos ficticios, sin comprometer nada, o empezar tu cuenta atrás ahora.</p>
+      <div style="display:grid;gap:10px;margin-top:16px"><button class="btn good" id="ob-demo">👀 Explorar con datos de ejemplo</button>
+      ${hasProfile ? '<button class="btn ghost" id="ob-close">Volver a la app</button>' : '<button class="btn ghost" id="ob-start">Empezar mi cuenta atrás</button>'}</div></div>`;
+  } else if (o.char) {
+    art = `<div class="ob-card ink"><div class="ob-char" id="ob-char"></div><h1>${o.title}</h1><p>${o.text}</p>
+      <div class="pills" style="justify-content:center;margin:12px 0 0">${DEMO_DAYS.map(d => `<button class="pill ${obDay === d ? 'on' : ''}" style="${obDay === d ? 'background:var(--lime);color:var(--ink)' : 'background:#2a2820;color:#b9b39c'}" data-obday="${d}">${d === 1 ? '1 día' : d + ' días'}</button>`).join('')}</div>
+      <p class="muted" style="text-align:center;margin-top:10px">Etapa: <b style="color:var(--on-ink)">${E.stageFor(obDay).name}</b></p></div>`;
+  } else {
+    art = `<div class="ob-card ${o.theme}"><div class="em">${o.em}</div><h1>${o.title}</h1><p>${o.text}</p>
+      ${o.opts ? `<div class="opts">${o.opts.map(([i, t, d]) => `<div class="opt"><i>${i}</i><div>${t}<small>${d}</small></div></div>`).join('')}</div>` : ''}
+      ${o.faith ? `<label class="switch-row"><input type="checkbox" id="ob-faith" ${S.get().showFaith ? 'checked' : ''}> Incluir reflexiones de fe (puedes cambiarlo luego)</label>` : ''}</div>`;
+  }
+  $app.innerHTML = `<div class="ob" id="ob">
+    <div class="row" style="justify-content:flex-end;min-height:34px">${obStep < last ? '<button class="btn small ghost" id="ob-skip">Saltar</button>' : ''}</div>
+    <div class="ob-art">${art}</div>
+    <div class="ob-foot"><div class="dots">${sl.map((_, i) => `<i class="${i === obStep ? 'on' : ''}"></i>`).join('')}</div>
+      ${obStep > 0 ? '<button class="btn small ghost" id="ob-back">Atrás</button>' : ''}${obStep < last ? '<button class="btn small" id="ob-next">Siguiente</button>' : ''}</div></div>`;
+  const go = n => { obStep += n; renderOnboarding(); window.scrollTo(0, 0); };
+  on('ob-next', () => go(1)); on('ob-back', () => go(-1));
+  on('ob-skip', () => { obStep = last; renderOnboarding(); });
+  on('ob-demo', startDemoMode);
+  on('ob-start', () => { S.update(s => { s.onboarded = true; }); showOb = false; render(); });
+  on('ob-close', () => { showOb = false; render(); });
+  const fa = document.getElementById('ob-faith');
+  if (fa) fa.onchange = () => S.update(s => { s.showFaith = fa.checked; });
+  document.querySelectorAll('[data-obday]').forEach(b => b.onclick = () => { obDay = +b.dataset.obday; renderOnboarding(); });
+  const ch = document.getElementById('ob-char');
+  if (ch) mountAvatar(ch, obDay);
+  let x0 = null;
+  const ob = document.getElementById('ob');
+  ob.ontouchstart = e => { x0 = e.touches[0].clientX; };
+  ob.ontouchend = e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 60 && !e.target.closest('input,button')) { if (dx < 0 && obStep < last) go(1); else if (dx > 0 && obStep > 0) go(-1); }
+  };
+}
 
 /* ---------- configuración inicial ---------- */
 function renderSetup() {
@@ -716,14 +827,18 @@ function renderSetup() {
       <input id="s-reason" maxlength="120" placeholder="Ej.: quiero respirar bien y ahorrar">
     </section>
     <button class="btn" id="s-go">Empezar mi cuenta atrás</button>
+    <button class="btn ghost" id="s-demo" style="margin-top:10px">👀 Explorar primero con datos de ejemplo</button>
+    <button class="btn small ghost" id="s-intro" style="margin:10px auto 0;display:block">Ver la presentación</button>
   </div>`;
+  on('s-demo', startDemoMode);
+  on('s-intro', () => { showOb = true; obStep = 0; render(); });
   document.getElementById('s-go').onclick = async () => {
     const $ = id => document.getElementById(id);
     const q = Math.min(new Date($('s-quit').value).getTime() || Date.now(), Date.now());
     S.update(s => {
       s.profile = { cigsPerDay: Math.max(1, +$('s-cigs').value || 20), packSize: Math.max(1, +$('s-size').value || 20),
         packPrice: Math.max(0, +$('s-price').value || 0), currency: $('s-cur').value.trim() || '€', years: Math.max(0, +$('s-years').value || 0) };
-      s.quitAt = q; s.seen = {};
+      s.quitAt = q; s.seen = {}; s.onboarded = true;
       E.milestoneState(s, Date.now()).done.forEach(m => { s.seen[m.id] = true; });
       const r = $('s-reason').value.trim(); if (r) s.reasons.push(r);
     });
@@ -731,7 +846,7 @@ function renderSetup() {
     await rescheduleAll();
     celebrationQueue.push({ icon: '🚀', title: 'Empieza tu aventura', text: 'Cada minuto cuenta desde ahora. En 10 minutos tendrás tu primer hito, a los 20 tu corazón empieza a normalizarse. Usa SOS cuando aparezca un antojo.', xp: 0, kind: 'grit' });
     checkProgress();
-    if (!celebrationQueue.length) render(); else { render(); }
+    render();
   };
 }
 
@@ -767,66 +882,102 @@ function openSlip() {
   };
 }
 
-/* ---------- SOS ---------- */
-function openSos() {
-  const s = S.get(), now = Date.now();
-  const ph = E.phaseFor(E.elapsedMs(s, now) / E.DAY);
-  const tips = TIPS[ph.id];
-  let tipIdx = Math.floor(Math.random() * tips.length);
-  sosSession = { start: Date.now(), total: 600, breaths: 0, timers: [] };
-  vibrate(40);
-  openOverlay(`
-    <div class="sos-top"><b style="font-size:20px">🆘 Antojo en marcha</b><button class="btn small ghost" id="sos-close">Cerrar</button></div>
-    <p class="muted">Un antojo dura entre 3 y 5 minutos. Respira conmigo y espera 10: pasará.</p>
-    <div class="timer" id="sos-timer">10:00</div>
-    <div class="breath" id="breath">Prepárate</div>
-    <button class="tipcard" id="sos-tip">${esc(tips[tipIdx])}</button>
-    <p class="muted small" style="text-align:center">Toca el mensaje para ver otro</p>
-    ${s.reasons.length ? `<h2>Por qué lo haces</h2><section class="card">${s.reasons.map(r => `<p>💚 ${esc(r)}</p>`).join('')}</section>` : ''}
-    <h2>Haz algo ahora</h2>
-    <section class="card">${DISTRACTIONS.map(d => `<div class="dist">${d}</div>`).join('')}</section>
-    <button class="btn good" id="sos-won">Lo superé 💪</button>
-    <button class="btn danger" id="sos-slip" style="margin-top:10px">He fumado…</button>`);
+/* ---------- SOS: un "Wrapped" de tu progreso + herramientas para el antojo ---------- */
+const sosTimerText = () => {
+  const left = Math.max(0, sosSession.total - Math.round((Date.now() - sosSession.start) / 1000));
+  return `⏱ ${p2(Math.floor(left / 60))}:${p2(left % 60)}`;
+};
 
-  const $ = id => document.getElementById(id);
-  const stop = () => { sosSession.timers.forEach(clearInterval); sosSession.timers.forEach(clearTimeout); sosSession = null; };
-  $('sos-close').onclick = () => { stop(); closeOverlay(); };
-  $('sos-tip').onclick = () => { tipIdx = (tipIdx + 1) % tips.length; $('sos-tip').textContent = tips[tipIdx]; };
-  $('sos-slip').onclick = () => { stop(); openSlip(); };
-  $('sos-won').onclick = () => {
-    const sec = Math.round((Date.now() - sosSession.start) / 1000), br = sosSession.breaths;
-    stop();
-    S.update(st => { st.cravings.push({ t: Date.now(), sec }); st.breaths += br; });
-    const gain = addEventXp(15 + Math.min(10, br * 2), 'antojo vencido');
-    closeOverlay(); confetti(); vibrate([60, 40, 60]);
-    toast(`¡Otro antojo vencido! Ya son ${S.get().cravings.length} 🔥`);
-    checkProgress(); render();
-    return gain;
-  };
+function stopBreath() { if (sosSession) { sosSession.btimers.forEach(clearTimeout); sosSession.btimers = []; } }
 
-  // cuenta atrás
-  sosSession.timers.push(setInterval(() => {
-    if (!sosSession) return;
-    const left = Math.max(0, sosSession.total - Math.round((Date.now() - sosSession.start) / 1000));
-    const t = $('sos-timer'); if (t) t.textContent = `${p2(Math.floor(left / 60))}:${p2(left % 60)}`;
-  }, 500));
-
-  // respiración 4 - 2 - 6
-  const breath = $('breath');
-  const cycle = () => {
-    if (!sosSession) return;
-    breath.style.transition = 'transform 4s ease-in-out'; breath.textContent = 'Inspira'; breath.style.transform = 'scale(1.35)';
-    sosSession.timers.push(setTimeout(() => { if (!sosSession) return; breath.textContent = 'Sostén'; }, 4000));
-    sosSession.timers.push(setTimeout(() => {
-      if (!sosSession) return;
-      breath.style.transition = 'transform 6s ease-in-out'; breath.textContent = 'Espira'; breath.style.transform = 'scale(0.8)';
-    }, 6000));
-    sosSession.timers.push(setTimeout(() => { if (!sosSession) return; sosSession.breaths++; cycle(); }, 12000));
-  };
-  sosSession.timers.push(setTimeout(cycle, 800));
+function closeSos() {
+  if (!sosSession) return;
+  stopBreath();
+  sosSession.timers.forEach(clearInterval);
+  sosSession.el.remove();
+  sosSession = null;
 }
 
-/* ---------- reloj en vivo ---------- */
+function openSos() {
+  if (sosSession) return;
+  const s = S.get(), now = Date.now();
+  const deck = phraseDeck(s, now);
+  const slides = wrappedSlides(s, now, deck);
+  S.update(st => { st.sosSeen = deck.ids(); });
+  const el = document.createElement('div');
+  el.id = 'story';
+  document.body.appendChild(el);
+  sosSession = { start: now, total: 600, breaths: 0, timers: [], btimers: [], idx: 0, slides, deck, el };
+  vibrate(40);
+  drawStory();
+  sosSession.timers.push(setInterval(() => { const t = document.getElementById('sos-timer'); if (t && sosSession) t.textContent = sosTimerText(); }, 500));
+}
+
+function storySlideHtml(sl) {
+  if (sl.quote) return `<div class="story-kicker">${esc(sl.kicker)}</div><div class="story-quote">«${esc(sl.quote)}»</div>`;
+  return `<div class="story-kicker">${esc(sl.kicker)}</div>
+    <div class="story-big">${esc(sl.big)}</div><div class="story-unit">${esc(sl.unit)}</div>
+    ${sl.items && sl.items.length ? `<div class="story-items">${sl.items.map(([i, t, d]) => `<div class="story-item"><i>${esc(i)}</i><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div>` : ''}
+    ${sl.text ? `<div class="story-text">${esc(sl.text)}</div>` : ''}
+    ${sl.phrase ? `<div class="story-phrase">${esc(sl.phrase)}</div>` : ''}`;
+}
+
+function storyToolsHtml(sl) {
+  return `<div class="story-kicker">${esc(sl.kicker)}</div>
+    <div class="breath" id="breath">Prepárate</div>
+    <button class="tipcard" id="sos-phrase">${esc(sl.quote)}</button>
+    <div class="story-hint">Toca la frase para ver otra</div>
+    ${acc('sosideas', 'Ideas para distraerte', DISTRACTIONS.map(d => `<div class="dist">${d}</div>`).join(''), { cls: 'mini' })}
+    <button class="btn good" id="sos-won" style="margin-top:12px">Lo superé 💪</button>
+    <button class="btn ghost" id="sos-slip" style="margin-top:8px">He fumado…</button>`;
+}
+
+function drawStory() {
+  const ss = sosSession, sl = ss.slides[ss.idx], el = ss.el;
+  stopBreath();
+  el.className = `story ${sl.theme}`;
+  el.innerHTML = `<div class="story-bars">${ss.slides.map((_, i) => `<i class="${i <= ss.idx ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="story-head"><span id="sos-timer">${sosTimerText()}</span><span>${ss.idx > 0 ? '<button id="story-back">‹</button> ' : ''}<button id="story-close">Cerrar</button></span></div>
+    <div class="story-body">${sl.tools ? storyToolsHtml(sl) : storySlideHtml(sl) + '<div class="story-nav"><div data-go="-1"></div><div data-go="1"></div></div>'}</div>
+    ${sl.tools ? '' : '<div class="story-hint">Toca a los lados para avanzar</div>'}`;
+  const go = n => { const i = ss.idx + n; if (i < 0 || i >= ss.slides.length) return; ss.idx = i; vibrate(10); drawStory(); };
+  const $ = id => document.getElementById(id);
+  on('story-close', () => { closeSos(); render(); checkProgress(); });
+  on('story-back', () => go(-1));
+  el.querySelectorAll('[data-go]').forEach(d => d.onclick = () => go(+d.dataset.go));
+  if (!sl.tools) return;
+
+  $('sos-phrase').onclick = () => {
+    sl.quote = sl.nextPhrase();
+    S.update(st => { st.sosSeen = ss.deck.ids(); });
+    $('sos-phrase').textContent = sl.quote;
+    vibrate(10);
+  };
+  on('sos-slip', () => { closeSos(); openSlip(); });
+  on('sos-won', () => {
+    const sec = Math.round((Date.now() - ss.start) / 1000), br = ss.breaths;
+    closeSos();
+    S.update(st => { st.cravings.push({ t: Date.now(), sec }); st.breaths += br; });
+    addEventXp(15 + Math.min(10, br * 2), 'antojo vencido');
+    confetti(); vibrate([60, 40, 60]);
+    toast(`¡Otro antojo vencido! Ya son ${S.get().cravings.length} 🔥`);
+    checkProgress(); render();
+  });
+
+  // respiración 4 - 2 - 6 (solo mientras esta pantalla está visible)
+  const breath = $('breath');
+  const cycle = () => {
+    if (!sosSession || sosSession.slides[sosSession.idx] !== sl) return;
+    const T = (fn, ms) => ss.btimers.push(setTimeout(() => { if (sosSession && sosSession.slides[sosSession.idx] === sl) fn(); }, ms));
+    breath.style.transition = 'transform 4s ease-in-out'; breath.textContent = 'Inspira'; breath.style.transform = 'scale(1.3)';
+    T(() => { breath.textContent = 'Sostén'; }, 4000);
+    T(() => { breath.style.transition = 'transform 6s ease-in-out'; breath.textContent = 'Espira'; breath.style.transform = 'scale(0.8)'; }, 6000);
+    T(() => { ss.breaths++; cycle(); }, 12000);
+  };
+  ss.btimers.push(setTimeout(cycle, 800));
+}
+
+
 function tick() {
   const s = S.get();
   if (!s.profile || !s.quitAt) return;
@@ -858,11 +1009,11 @@ setInterval(() => {
   const m = Math.floor(Date.now() / 60000);
   if (m !== lastMinute) {
     lastMinute = m;
-    if ((tab === 'progreso' || tab === 'hoy') && $ov.classList.contains('hidden') && !sosSession && document.activeElement.tagName !== 'INPUT') render();
+    if ((tab === 'progreso' || tab === 'hoy') && !showOb && $ov.classList.contains('hidden') && !sosSession && document.activeElement.tagName !== 'INPUT') keepScroll();
   }
 }, 1000);
 
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkProgress(); render(); rescheduleAll(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkProgress(); if (!sosSession) render(); rescheduleAll(); } });
 
 /* ---------- arranque ---------- */
 (async () => {
@@ -871,8 +1022,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ch
   checkProgress();
   if (S.get().quitAt && isNative()) rescheduleAll();
   onNotificationTap(extra => {
-    if (extra && extra.refl) { tab = 'hoy'; render(); const sl = findSlotByKey(extra.refl); if (sl) openReflection(sl); }
+    if (extra && extra.refl) { closeSos(); showOb = false; tab = 'hoy'; render(); const sl = findSlotByKey(extra.refl); if (sl) openReflection(sl); }
   });
   updateInfo = await checkUpdate(buildInfo);
   if (updateInfo) render();
 })();
+

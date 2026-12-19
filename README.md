@@ -36,9 +36,8 @@ La app es HTML/CSS/JS plano en `www/` (sin bundler), empaquetada con [Capacitor]
 | --- | --- |
 | `www/js/data.js` | Hitos de salud, fases, logros, dimensiones del personaje, misiones |
 | `www/js/engine.js` | Cálculos puros (tiempo, dinero, XP, retrospectiva) |
-| `www/js/character.js` | Personaje 3D (three.js) |
+| `www/js/avatar.js` | Avatar pixel art: un sprite por semana del primer año (`www/img/avatar/wNN.png`) |
 | `www/js/app.js` | Interfaz |
-| `www/vendor/three-lite.js` | three.js recortado (`node scripts/vendor.mjs` lo regenera) |
 | `.github/workflows/android.yml` | Compila y publica el APK en cada push |
 
 ## Compilación en GitHub Actions

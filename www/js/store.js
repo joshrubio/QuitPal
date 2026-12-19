@@ -23,10 +23,13 @@ export function defaultState() {
     evals: {},           // 'YYYY-MM-DD': { breath, sleep, energy, taste, t }
     breaths: 0,
     notif: false,
+    sosSeen: [],         // ids de frases del SOS ya mostradas (para no repetirlas)
+    onboarded: false,    // ya vio la presentación inicial
   };
 }
 
 let state = load();
+let real = null; // estado real guardado mientras dura el modo ejemplo
 const listeners = new Set();
 
 function load() {
@@ -42,6 +45,7 @@ function load() {
 export function get() { return state; }
 
 export function save() {
+  if (real) return; // el modo ejemplo nunca se guarda
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* almacenamiento lleno o bloqueado */ }
 }
 
@@ -56,7 +60,15 @@ export function subscribe(fn) {
   return () => listeners.delete(fn);
 }
 
+export function isDemo() { return !!real; }
+
+/** Entra en el modo ejemplo con un estado ficticio; el estado real queda intacto y no se guarda nada. */
+export function enterDemo(next) { if (!real) real = state; state = next; listeners.forEach(l => l(state)); }
+
+export function exitDemo() { if (!real) return; state = real; real = null; listeners.forEach(l => l(state)); }
+
 export function replaceAll(next) {
+  if (real) return;
   state = { ...defaultState(), ...next };
   save();
   listeners.forEach(l => l(state));
