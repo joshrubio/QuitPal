@@ -299,6 +299,17 @@ export const MOODS = [
   { v: 5, e: '😄', t: 'Genial' },
 ];
 
+export const SLIP_TRIGGERS = [
+  { k: 'estres', icon: '😤', label: 'Estrés', plan: 'Antes de que suba la tensión: 3 respiraciones lentas y 5 minutos caminando. El estrés se baja con movimiento, no con tabaco.' },
+  { k: 'alcohol', icon: '🍺', label: 'Alcohol', plan: 'Las próximas semanas evita el alcohol o sal con una hora de vuelta decidida. Es de los disparadores más repetidos en las recaídas.' },
+  { k: 'amigos', icon: '👥', label: 'Gente que fuma', plan: 'Avisa antes: «estoy sin fumar». Colócate lejos del humo y ten lista una frase corta y tranquila.' },
+  { k: 'aburrimiento', icon: '😶', label: 'Aburrimiento', plan: 'Ten a mano 3 planes de 10 minutos (llamar a alguien, caminar, un juego) para el momento en que aparezca el hueco.' },
+  { k: 'emocion', icon: '💔', label: 'Emoción fuerte', plan: 'Ponle nombre a la emoción en voz alta: también pasa en minutos. Escribe una línea en el check-in.' },
+  { k: 'comida', icon: '☕', label: 'Café o sobremesa', plan: 'Cambia el orden: al terminar de comer, levántate y cepíllate los dientes enseguida. Cambia el café por té unos días.' },
+  { k: 'confianza', icon: '🎯', label: '«Solo uno» / me sentía fuerte', plan: 'La confianza es la trampa: no te pongas a prueba. Cada día sin humo ya es la victoria.' },
+  { k: 'otro', icon: '✏️', label: 'Otro', plan: 'Escríbelo en tu historial: saber qué fue vale oro para el próximo intento.' },
+];
+
 export const SLIP_MESSAGES = [
   'Una recaída no borra lo que has conseguido: tu XP, tus logros y tu mejor racha se quedan contigo.',
   'Mira qué la provocó: lugar, persona, emoción. Esa información vale oro para el próximo intento.',

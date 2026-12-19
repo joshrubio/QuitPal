@@ -1,4 +1,4 @@
-import { MILESTONES, ACHIEVEMENTS, TIPS, DISTRACTIONS, MOODS, SLIP_MESSAGES, EVAL_METRICS, DOMAINS, INVEST_CATS } from './data.js';
+import { MILESTONES, ACHIEVEMENTS, TIPS, DISTRACTIONS, MOODS, SLIP_MESSAGES, SLIP_TRIGGERS, EVAL_METRICS, DOMAINS, INVEST_CATS } from './data.js';
 import { AREAS, HEALTH, reached, upcoming } from './health.js';
 import * as E from './engine.js';
 import * as S from './store.js';
@@ -527,12 +527,13 @@ function viewYo() {
     <button class="btn danger" id="slip">He fumado…</button>`)}
 
   ${s.attempts.length ? acc('historial', '🗓️ Historial', s.attempts.slice().reverse().map(a =>
-    `<div class="row" style="padding:6px 0"><span class="grow">${new Date(a.start).toLocaleDateString('es-ES')}</span><b>${E.formatDuration(a.ms, true)}</b></div>${a.why ? `<div class="muted small">${esc(a.why)}</div>` : ''}`).join(''), { hint: `${s.attempts.length}` }) : ''}
+    `<div class="row" style="padding:6px 0"><span class="grow">${new Date(a.start).toLocaleDateString('es-ES')}</span><b>${E.formatDuration(a.ms, true)}</b></div>${(a.triggers || []).length ? `<div class="muted small">${a.triggers.map(k => { const t = SLIP_TRIGGERS.find(x => x.k === k); return t ? `${t.icon} ${esc(t.label)}` : ''; }).filter(Boolean).join(' · ')}</div>` : ''}${a.why ? `<div class="muted small">${esc(a.why)}</div>` : ''}`).join(''), { hint: `${s.attempts.length}` }) : ''}
 
   ${acc('ajustes', '⚙️ Ajustes', `<div class="row"><span class="grow">Notificaciones</span><button class="btn small ghost" id="notif">${s.notif ? 'Activadas' : 'Activar'}</button></div>
     <div class="row" style="margin-top:10px"><span class="grow">Reflexiones de fe (pasajes bíblicos)</span><button class="btn small ghost" id="faith">${s.showFaith ? 'Activadas' : 'Ocultas'}</button></div>`)}
 
   ${demo ? '' : acc('datos', '💾 Mis datos', `<div class="row"><button class="btn small ghost grow" id="export">Exportar copia</button><button class="btn small ghost grow" id="import">Importar</button></div>
+    <div class="row" style="margin-top:10px"><span class="grow muted small">${S.backupInfo() ? `Copia interna automática: ${fdate(S.backupInfo().t)}` : 'Aún no hay copia interna'}</span><button class="btn small ghost" id="restore">Recuperar</button></div>
     <button class="btn small danger" id="wipe" style="margin-top:10px">Borrar todo</button>`)}
 
   ${acc('ayuda', '❓ Ayuda y acerca de', `<div class="row"><button class="btn small ghost grow" id="tutorial">Ver presentación</button>${demo ? '' : '<button class="btn small ghost grow" id="demo-start">Modo ejemplo</button>'}</div>
@@ -811,6 +812,10 @@ const bindView = {
       };
       i.click();
     });
+    on('restore', () => {
+      if (!S.backupInfo()) { toast('Aún no hay copia interna'); return; }
+      if (confirm('¿Recuperar la copia interna? Sustituye tus datos actuales.')) { if (S.restoreBackup()) { toast('Copia recuperada'); rescheduleAll(); render(); } else toast('No se pudo recuperar'); }
+    });
     on('wipe', () => {
       if (confirm('¿Borrar TODOS tus datos? No se puede deshacer.')) { S.replaceAll({}); rescheduleAll(); render(); }
     });
@@ -926,8 +931,17 @@ function renderSetup() {
 }
 
 function renderRestart() {
+  const s = S.get(), trig = (s.lastSlip && s.lastSlip.triggers) || [];
+  const plans = trig.map(k => SLIP_TRIGGERS.find(x => x.k === k)).filter(Boolean).slice(0, 2);
   $app.innerHTML = `<div class="setup"><h1>Volvemos a empezar 💪</h1>
     <p class="sub">${esc(SLIP_MESSAGES[Math.floor(Math.random() * SLIP_MESSAGES.length)])}</p>
+    <section class="card" style="text-align:left;margin-top:14px"><h3 style="margin:0 0 8px">Tu plan para las primeras 72 horas</h3>
+      <p class="small"><b>1 · Hoy.</b> Tira los cigarros y encendedores que queden y cuéntaselo a una persona de confianza.</p>
+      ${plans.length ? plans.map(t => `<p class="small"><b>2 · ${t.icon} ${esc(t.label)}.</b> ${esc(t.plan)}</p>`).join('') : '<p class="small"><b>2 · Tu disparador.</b> Anota qué la provocó en el próximo check-in; es lo que más ayuda el siguiente intento.</p>'}
+      <p class="small"><b>3 · Cada antojo.</b> Dura 3–5 minutos: usa el botón SOS y deja que pase. La parte física baja desde el día 3.</p>
+      ${s.showFaith ? '<blockquote class="verse" style="margin-top:10px">Por la misericordia de Jehová no hemos sido consumidos, porque nunca decayeron sus misericordias. Nuevas son cada mañana: grande es tu fidelidad.<cite>Lamentaciones 3:22-23 · Reina-Valera 1909</cite></blockquote>' : ''}
+    </section>
+    <p class="muted small" style="margin-top:10px">Conservas tu XP, tus logros y tu mejor racha. Tu cuerpo ya conoce el camino.</p>
     <button class="btn" id="go" style="margin-top:14px">Empezar mi cuenta atrás ahora</button></div>`;
   document.getElementById('go').onclick = () => { startNow(); };
 }
@@ -940,19 +954,30 @@ function startNow() {
 
 /* ---------- recaída ---------- */
 function openSlip() {
+  const s0 = S.get(), now0 = Date.now();
+  const counts = {};
+  s0.attempts.forEach(a => (a.triggers || []).forEach(k => { counts[k] = (counts[k] || 0) + 1; }));
+  const topK = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  const top = topK && SLIP_TRIGGERS.find(x => x.k === topK);
+  const best = Math.max(s0.attempts.reduce((a, t) => Math.max(a, t.ms), 0), E.elapsedMs(s0, now0));
   openOverlay(`<div class="modal-card">
     <div class="big-i">🌱</div>
     <h3 style="font-size:22px">Gracias por contarlo</h3>
     <p>${esc(SLIP_MESSAGES[0])}</p>
-    <label style="text-align:left">¿Qué la provocó? (opcional)</label>
-    <input id="slip-why" maxlength="140" placeholder="Ej.: salida con amigos, estrés en el trabajo…">
+    <p class="small" style="background:#dfecb4;border-radius:14px;padding:10px;text-align:left"><b>Lo que conservas:</b> ${num(E.totalXp(s0, now0))} XP · ${Object.keys(s0.earned).length} logros · mejor racha ${E.formatDuration(best, true)}</p>
+    <label style="text-align:left">¿Qué la provocó? (elige lo que encaje)</label>
+    <div id="slip-trig" style="display:flex;flex-wrap:wrap;gap:6px;text-align:left">${SLIP_TRIGGERS.map(t => `<button type="button" class="chip" data-trig="${t.k}" style="cursor:pointer">${t.icon} ${esc(t.label)}</button>`).join('')}</div>
+    ${top && counts[topK] > 1 ? `<p class="muted small" style="text-align:left">Tu disparador más repetido hasta ahora: ${top.icon} <b>${esc(top.label)}</b> (${counts[topK]} veces).</p>` : ''}
+    <input id="slip-why" maxlength="140" placeholder="Si quieres, añade un detalle…" style="margin-top:8px">
     <button class="btn danger" id="slip-ok" style="margin-top:14px">Reiniciar el contador</button>
     <button class="btn ghost" id="slip-cancel" style="margin-top:8px">Cancelar, no he fumado</button>
   </div>`);
   document.getElementById('slip-cancel').onclick = closeOverlay;
+  document.querySelectorAll('[data-trig]').forEach(b => b.onclick = () => { b.classList.toggle('sel'); b.style.background = b.classList.contains('sel') ? 'var(--lime)' : ''; b.style.fontWeight = b.classList.contains('sel') ? '800' : ''; });
   document.getElementById('slip-ok').onclick = () => {
     const why = document.getElementById('slip-why').value.trim();
-    S.update(s => { S.endAttempt(s, Date.now(), why); });
+    const triggers = [...document.querySelectorAll('[data-trig].sel')].map(b => b.dataset.trig);
+    S.update(s => { S.endAttempt(s, Date.now(), why, triggers); s.lastSlip = { at: Date.now(), triggers, why }; });
     closeOverlay(); tab = 'hoy'; render();
   };
 }
