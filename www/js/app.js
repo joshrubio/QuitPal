@@ -367,7 +367,7 @@ function viewProgreso() {
         }).join('') : ''}
         ${nEv >= 2 ? `${evalChart(series)}<div class="legend">${EVAL_METRICS.map(m => `<span><i style="background:${m.color}"></i>${m.label}</span>`).join('')}</div>` : ''}
         <button class="btn" id="eval-open" style="margin-top:12px">${todayEv ? 'Actualizar la de hoy' : nEv ? `Evaluarme hoy (+${20 * E.phaseFor(d).xpMult} XP)` : 'Hacer mi primera evaluación'}</button>
-        <p class="muted small">Orientativo: tu percepción es lo que importa. Los primeros días el sueño y la energía pueden empeorar antes de mejorar.</p>
+        <p class="muted small">Orientativo: tu percepción es lo que importa. Si los primeros días notas más cansancio o peor sueño, es el cuerpo reajustándose: suele mejorar entre las semanas 2 y 4 y después sigue mejorando.</p>
       </section>`;
   } else if (sub.progreso === 'fortaleza') {
     body = `<section class="card">

@@ -16,7 +16,7 @@ export const MILESTONES = [
   { id: 'm720',  min: 12 * H,    kind: 'health', icon: '🩸', xp: 50,   title: 'Sangre sin monóxido', text: 'A las 12 horas el monóxido de carbono en sangre vuelve a niveles normales. Tus órganos reciben más oxígeno.', src: 'CDC' },
   { id: 'm1080', min: 18 * H,    kind: 'grit',   icon: '🌙', xp: 30,   title: 'Casi un día', text: 'Pasar la primera noche es un hito enorme. Duerme sabiendo que ya ganaste el día uno.' },
   { id: 'd1',    min: D,         kind: 'health', icon: '🏁', xp: 100,  title: 'Día 1 completo', text: 'Tu riesgo de infarto ya empieza a bajar. Un día entero sin fumar: esto es el 80 % del camino mental.', src: 'ACS' },
-  { id: 'm2160', min: 36 * H,    kind: 'grit',   icon: '⚡', xp: 40,   title: 'Día y medio', text: 'El cuerpo está en plena limpieza. Si estás irritable o dormido a ratos, es la señal de que funciona.' },
+  { id: 'm2160', min: 36 * H,    kind: 'grit',   icon: '⚡', xp: 40,   title: 'Día y medio', text: 'El cuerpo está en plena limpieza. Es normal estar algo irritable o dormir a ratos: es pasajero, suele aliviarse en pocos días y es señal de que está funcionando.' },
   { id: 'd2',    min: 2 * D,     kind: 'health', icon: '👃', xp: 120,  title: 'Nicotina fuera', text: 'La nicotina y sus restos casi han salido. Olfato y gusto empiezan a mejorar (vas a notar olores y sabores que habías olvidado) y los nervios a regenerarse. Tu ropa y tus manos empiezan a dejar de oler a tabaco.', src: 'ACS · CDC' },
   { id: 'm3600', min: 60 * H,    kind: 'grit',   icon: '⛰️', xp: 60,   title: 'La cima del pico', text: 'Los días 2–3 suelen ser el pico de la abstinencia física. Estás en la cima: desde aquí solo se baja.' },
   { id: 'd3',    min: 3 * D,     kind: 'health', icon: '🌬️', xp: 200,  title: 'Bronquios relajados', text: 'La nicotina ya no está en tu cuerpo. Los bronquios se relajan y respiras con más facilidad. El pico físico queda atrás.', src: 'ACS · OMS' },
@@ -27,10 +27,10 @@ export const MILESTONES = [
   { id: 'd10',   min: 10 * D,    kind: 'grit',   icon: '🎯', xp: 120,  title: 'Día 10', text: 'Aquí aparece el pensamiento «ya lo controlo, solo uno». Es el mismo cebo de siempre. No muerdas.' },
   { id: 'd14',   min: 14 * D,    kind: 'health', icon: '🫀', xp: 350,  title: 'Dos semanas', text: 'La circulación empieza a mejorar: sin el golpe de cada cigarrillo, los vasos de la piel y las extremidades se relajan (manos y pies menos fríos, mejor color) y la función pulmonar puede subir hasta un 30 % en los próximos meses.', src: 'ACS · estudios de flujo cutáneo' },
   { id: 'd21',   min: 21 * D,    kind: 'health', icon: '🧠', xp: 500,  title: 'Fin del deseo físico (aprox.)', text: 'Entre 3 y 4 semanas los receptores de nicotina del cerebro han vuelto en gran parte a la normalidad. La dependencia física terminó. Lo que queda son hábitos y pensamientos, y eso se desmonta.', src: 'Estudios de neuroimagen · patrón típico' },
-  { id: 'd30',   min: 30 * D,    kind: 'health', icon: '🌱', xp: 600,  title: 'Un mes', text: 'Los cilios de tus bronquios (que barren el moco) se van recuperando. Ojo: al principio puedes toser más, porque empiezas a sacar moco acumulado; después baja. Si la tos dura más de 3 semanas o aparece sangre, consúltalo.', src: 'ACS · NHS' },
+  { id: 'd30',   min: 30 * D,    kind: 'health', icon: '🌱', xp: 600,  title: 'Un mes', text: 'Los cilios de tus bronquios (que barren el moco) se van recuperando. Es posible toser algo más al principio: es tu cuerpo sacando el moco acumulado, y baja en las semanas siguientes hasta desaparecer entre 1 y 9 meses. Si la tos dura más de 3 semanas o aparece sangre, consúltalo.', src: 'ACS · NHS' },
   { id: 'd9',    min: 9 * D,     kind: 'health', icon: '🧺', xp: 250,  title: 'Sin olor a tabaco', text: 'Ropa, pelo y manos dejan de cargarse de humo, y tu olfato ya es capaz de notarlo. El aliento también mejora: la boca vuelve a producir saliva con normalidad.', src: 'ACS · guías de salud bucodental' },
   { id: 'd17',   min: 17 * D,    kind: 'health', icon: '🩺', xp: 450,  title: 'Insulina más receptiva', text: 'En estudios con fumadores jóvenes, la sensibilidad a la insulina mejora a las 1–2 semanas de dejarlo, aunque puede ser parcial. Si tienes diabetes, avisa a tu médico: tus dosis pueden cambiar.', src: 'Revisión sobre insulina y abandono del tabaco' },
-  { id: 'd25',   min: 25 * D,    kind: 'health', icon: '🦷', xp: 550,  title: 'Encías y dientes', text: 'Las encías recuperan riego; puede haber algún sangrado leve al principio (se ve la inflamación que el tabaco ocultaba). Buen momento para una limpieza dental.', src: 'Tomar & Asma, 2000' },
+  { id: 'd25',   min: 25 * D,    kind: 'health', icon: '🦷', xp: 550,  title: 'Encías y dientes', text: 'Las encías recuperan riego; puede haber algún sangrado leve al principio (se ve la inflamación que el tabaco ocultaba) y suele desaparecer en 1–2 semanas con buena higiene. Buen momento para una limpieza dental.', src: 'Tomar & Asma, 2000' },
   { id: 'd40',   min: 40 * D,    kind: 'health', icon: '✨', xp: 620,  title: 'Piel con más luz', text: 'Más oxígeno y más riego en la piel: suele verse más luminosa e hidratada. Las arrugas ya formadas no desaparecen, pero dejan de empeorar a ese ritmo.', src: 'NHS · Smokefree.gov' },
   { id: 'd45',   min: 45 * D,    kind: 'grit',   icon: '🧭', xp: 650,  title: 'Mes y medio', text: 'Los antojos que quedan suelen ser situacionales: café, alcohol, estrés. Ya sabes cómo se apagan, y llevas más de un mes demostrándolo.' },
   { id: 'd42',   min: 42 * D,    kind: 'health', icon: '🧠', xp: 680,  title: 'Cerebro: menos receptores', text: 'En un estudio pequeño de neuroimagen, los receptores de nicotina del cerebro (aumentados por fumar) bajaron hacia niveles de no fumador entre las 6 y las 12 semanas. Es la base biológica de que las ganas físicas se apaguen.', src: 'Cosgrove et al., 2009' },
@@ -67,7 +67,7 @@ export const PHASES = [
 export const TIPS = {
   pico: [
     'Las ganas duran 3–5 minutos. No tienes que ganar toda la vida, solo estos minutos.',
-    'La ansiedad que sientes es la nicotina saliendo. Es la señal de que estás ganando, no de que te falta algo.',
+    'La ansiedad que sientes es la nicotina saliendo. Es la señal de que estás ganando, no de que te falta algo, y baja en pocos días.',
     'No renuncias a nada: el cigarro no te daba placer, solo calmaba la inquietud que él mismo creaba.',
     'Bebe un vaso de agua despacio. Es el truco más simple y funciona.',
     'Cambia de sitio: sal a la calle, a otra habitación. El antojo es muy dependiente del lugar.',
@@ -282,11 +282,11 @@ DOMAINS.forEach(dm => dm.titles.forEach((t, i) => ACHIEVEMENTS.push({
 // Autoevaluación corporal (1 = muy mal, 5 = muy bien).
 export const EVAL_METRICS = [
   { k: 'breath', icon: '🫁', label: 'Respiración', color: '#5ec8ff', low: 'Me ahogo / tos', high: 'Respiro hondo y libre',
-    hint: d => d < 3 ? 'Aún puede costar: los bronquios se relajan hacia las 72 h.' : d < 21 ? 'Suele notarse más facilidad al subir escaleras o respirar hondo.' : 'La función pulmonar puede seguir mejorando durante meses (hasta ~30 % en 2–3 meses).' },
+    hint: d => d < 3 ? 'Si aún cuesta, es pasajero: los bronquios se relajan hacia las 72 h y respirar mejora desde ahí.' : d < 21 ? 'Suele notarse más facilidad al subir escaleras o respirar hondo.' : 'La función pulmonar puede seguir mejorando durante meses (hasta ~30 % en 2–3 meses).' },
   { k: 'sleep', icon: '😴', label: 'Sueño', color: '#b69cff', low: 'Duermo fatal', high: 'Duermo profundo',
     hint: d => d < 7 ? 'Es normal dormir peor o soñar más intenso las primeras 1–2 semanas.' : d < 28 ? 'El sueño suele normalizarse entre la 2.ª y la 4.ª semana.' : 'Sin nicotina el sueño suele ser más profundo y reparador.' },
   { k: 'energy', icon: '⚡', label: 'Energía', color: '#ffd23d', low: 'Agotado', high: 'Con muchas ganas',
-    hint: d => d < 7 ? 'Puede haber cansancio o irritabilidad al inicio: es el cuerpo reajustándose.' : d < 28 ? 'La energía sube conforme mejoran el oxígeno y la circulación.' : 'Más oxígeno y mejor circulación suelen notarse en el día a día.' },
+    hint: d => d < 7 ? 'Algo de cansancio o irritabilidad al inicio es normal y pasajero: suele aliviarse en 2–4 semanas y después la energía sube.' : d < 28 ? 'La energía sube conforme mejoran el oxígeno y la circulación.' : 'Más oxígeno y mejor circulación suelen notarse en el día a día.' },
   { k: 'taste', icon: '👃', label: 'Olfato y gusto', color: '#3dd6a4', low: 'Apagados', high: 'Intensos',
     hint: d => d < 2 ? 'Empieza a mejorar a partir de las 48 h.' : 'Sabores y olores más intensos: es de lo primero que se recupera.' },
 ];
