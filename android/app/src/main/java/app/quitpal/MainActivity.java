@@ -1,4 +1,4 @@
-package app.aire.dejardefumar;
+package app.quitpal;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

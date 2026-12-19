@@ -1,9 +1,9 @@
-# Estado del proyecto — Aire (app para dejar de fumar)
+# Estado del proyecto — QuitPal (app para dejar de fumar)
 
 Última actualización: 2026-12-19. Para el siguiente agente: lee esto primero, luego `README.md` y `docs/BACKLOG.md`.
 
 ## Qué es
-App gamificada en español para dejar de fumar. Web (HTML/CSS/JS ES modules en `www/`, sin bundler) empaquetada con Capacitor 9 como APK Android (`app.aire.dejardefumar`). Usuario: fumador 10 años, recae siempre, cristiano. Repo público `joshrubio/QuitPal`; cada push a `main` compila y publica `QuitPal.apk` en la release `latest`.
+App gamificada en español para dejar de fumar. Web (HTML/CSS/JS ES modules en `www/`, sin bundler) empaquetada con Capacitor 9 como APK Android (`app.quitpal`). Usuario: fumador 10 años, recae siempre, cristiano. Repo público `joshrubio/QuitPal`; cada push a `main` compila y publica `QuitPal.apk` en la release `latest`.
 Descarga estable: https://github.com/joshrubio/QuitPal/releases/latest/download/QuitPal.apk
 
 ## Reglas del usuario (CLAUDE.md global)
@@ -65,7 +65,7 @@ Decisión del usuario: copia automática en su Google Drive (carpeta privada de 
 Pasos que debe hacer el usuario (unos 15 min, consola de Google Cloud):
 1. Crear un proyecto en Google Cloud y activar la API de Google Drive.
 2. Configurar la pantalla de consentimiento OAuth (usuario de prueba: su cuenta) con el ámbito `drive.appdata`.
-3. Crear una credencial OAuth de tipo Android: nombre de paquete `app.aire.dejardefumar` y la huella SHA-1 de la clave de firma de `keystore/` (Claude puede obtenerla sin mostrar contraseñas).
+3. Crear una credencial OAuth de tipo Android: nombre de paquete `app.quitpal` y la huella SHA-1 de la clave de firma de `keystore/` (Claude puede obtenerla sin mostrar contraseñas).
 4. Crear también un ID de cliente web si el plugin de inicio de sesión lo pide, y pasarle a Claude solo los ID públicos (nunca claves secretas ni contraseñas).
 Pasos de Claude después: añadir plugin nativo de inicio de sesión de Google, guardar/restaurar el JSON en `appDataFolder`, mostrar el estado en Yo › Mis datos, y comprobar que la compilación del APK (GitHub Actions) sigue funcionando. El inicio de sesión real solo se puede probar en el móvil.
 
@@ -80,3 +80,12 @@ Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), 
 ## Animaciones y cartera (hecho)
 - www/js/avatar-fx.js: particulas de pixeles por semana (humo, vapor, destellos, confeti...) en un canvas sobre el sprite + respiracion CSS. Se desactiva con prefers-reduced-motion. Para ajustar posiciones: tabla FX (x,y en % del sprite).
 - Cartera (Dinero > Cartera, www/js/wallet.js): dinero disponible (ahorro - metas - premios) y tiempo sin estrenar (recuperado - reinvertido). Gastar crea premios (state.wallet) o tiempo (timeInvest con name). El SOS tiene la diapositiva "Lo que te has dado" (metas, premios y tiempo).
+
+## Modo recaída (acompañamiento) — hecho
+- `appId` ahora `app.quitpal` (paquete Java movido a `app/quitpal`); un APK anterior con el id viejo no se actualiza encima (decidido: aún se está probando).
+- Estado nuevo: `relapse` (activa: `{start, cigs[], lastAt, triggers, why}`) y `relapses[]` (superadas). `store.js`: `beginRelapse`, `logCig`, `undoCig`, `resumeFromRelapse`. Al registrar «He fumado» ya no se salta a «volver a empezar»: se abre el modo recaída (`renderRelapse` en `app.js`), que dura lo que haga falta.
+- `www/js/relapse.js`: resumen puro (`relapseSummary`), mensajes por etapa (momento <3 h, horas <24 h, días <7 d, semanas), escalones de vuelta, SOS propio de recaída. El micro-contador y sus hitos reutilizan `MILESTONES` con `quitAt = último cigarro`.
+- Volver a dejarlo: el contador se reanuda desde el último cigarro (editable entre ese instante y ahora). Notificaciones en recaída: hitos de las primeras 48 h desde el último cigarro y un aviso suave cada mañana 7 días.
+- Logros nuevos (categoría «Vuelta»): `rp1`, `rp5`, `ret1`, `ret3`. El panorama del año marca como recaída los días con cigarros anotados.
+- Citas por verificar: Marlatt y Gordon 1985 (efecto de violación de la abstinencia), Parrott 2003 (el cigarro alivia la abstinencia que crea), Cochrane (medicación). Las cifras de CO (~5 h) y nicotina (~2 h) vienen de `engine.js`.
+- No verificado: notificaciones y la pantalla en un móvil real; solo probado en navegador (vista móvil) y con tests (`tests/relapse.test.mjs`).

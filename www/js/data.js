@@ -144,6 +144,11 @@ export const ACHIEVEMENTS = [
   { id: 'c25',  cat: 'Antojos', icon: '🏹', xp: 200,  title: 'Cazador de ganas',       hint: 'Supera 25 antojos',                  test: s => s.cravings >= 25 },
   { id: 'c50',  cat: 'Antojos', icon: '🦁', xp: 400,  title: 'Corazón de león',        hint: 'Supera 50 antojos',                  test: s => s.cravings >= 50 },
   { id: 'c100', cat: 'Antojos', icon: '🐉', xp: 800,  title: 'Domador de dragones',    hint: 'Supera 100 antojos',                 test: s => s.cravings >= 100 },
+  // Vuelta tras una recaída
+  { id: 'rp1',  cat: 'Vuelta', icon: '⏳', xp: 60,  title: 'Pausa en plena recaída',  hint: 'Vence un antojo (SOS) mientras estás en una recaída', test: s => s.relapseCravings >= 1 },
+  { id: 'rp5',  cat: 'Vuelta', icon: '🧗', xp: 150, title: 'Cuesta arriba',           hint: 'Vence 5 antojos durante una recaída',               test: s => s.relapseCravings >= 5 },
+  { id: 'ret1', cat: 'Vuelta', icon: '🌅', xp: 80,  title: 'Otra vez en pie',         hint: 'Retoma el contador tras una recaída',               test: s => s.returns >= 1 },
+  { id: 'ret3', cat: 'Vuelta', icon: '🧭', xp: 200, title: 'Siempre hay camino',      hint: 'Vuelve a empezar 3 veces tras recaídas',            test: s => s.returns >= 3 },
   // Constancia
   { id: 'k1',   cat: 'Constancia', icon: '📝', xp: 15,  title: 'Primer check-in',     hint: 'Haz tu primer check-in diario',      test: s => s.checkins >= 1 },
   { id: 'k3',   cat: 'Constancia', icon: '🔗', xp: 60,  title: 'Racha de 3',          hint: 'Check-in 3 días seguidos',           test: s => s.checkinStreak >= 3 },

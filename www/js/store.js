@@ -20,6 +20,8 @@ export function defaultState() {
     healthAnn: {},       // fichas de salud ya avisadas en la racha actual
     healthRead: {},      // fichas de salud abiertas alguna vez
     lastSlip: null,      // última recaída: { at, triggers, why }
+    relapse: null,       // recaída en curso: { start, cigs:[ts], lastAt, triggers, why, cap }
+    relapses: [],        // recaídas ya superadas: { start, lastAt, end, cigs }
     xpEvents: 0,         // XP de antojos, check-ins, misiones y respiraciones
     xpBanked: 0,         // XP de hitos de rachas anteriores
     timeInvest: [],      // tiempo recuperado reinvertido: { t, cat, min }
@@ -140,6 +142,43 @@ export function endAttempt(s, now, why = '', triggers = []) {
   s.quitAt = null;
   s.seen = {};
   s.healthAnn = {};
+}
+
+/** Abre el acompañamiento de recaída: cierra la racha y empieza a registrar cigarros desde `at`. */
+export function beginRelapse(s, at, why = '', triggers = [], count = 1) {
+  endAttempt(s, at, why, triggers);
+  const n = Math.max(1, Math.min(60, Math.floor(count) || 1));
+  s.lastSlip = { at, triggers, why };
+  s.relapse = { start: at, cigs: Array.from({ length: n }, () => at), lastAt: at, triggers, why, cap: null };
+}
+
+/** Anota un cigarro durante la recaída. */
+export function logCig(s, at) {
+  if (!s.relapse) return;
+  s.relapse.cigs.push(at);
+  s.relapse.lastAt = Math.max(s.relapse.lastAt, at);
+}
+
+/** Quita el último cigarro anotado (por si fue un error). Nunca deja la recaída sin cigarros. */
+export function undoCig(s) {
+  const r = s.relapse;
+  if (!r || r.cigs.length <= 1) return false;
+  r.cigs.pop();
+  r.lastAt = Math.max(r.start, ...r.cigs);
+  return true;
+}
+
+/** Cierra la recaída y reanuda el contador en `at` (entre el último cigarro y ahora). No pierde tiempo. */
+export function resumeFromRelapse(s, now, at) {
+  const r = s.relapse;
+  if (!r) return false;
+  const t = Math.min(now, Math.max(r.lastAt, at == null ? r.lastAt : at));
+  s.relapses.push({ start: r.start, lastAt: r.lastAt, end: t, cigs: r.cigs.length });
+  s.relapse = null;
+  s.quitAt = t;
+  s.seen = {};
+  s.healthAnn = {};
+  return true;
 }
 
 export function exportJson() {

@@ -327,6 +327,13 @@ export function reflectionStats(state, now) {
   };
 }
 
+/** Antojos vencidos durante una recaída (activa o ya superada). */
+export function relapseCravings(state) {
+  const wins = (state.relapses || []).map(r => [r.start, r.end]);
+  if (state.relapse) wins.push([state.relapse.start, Infinity]);
+  return state.cravings.filter(c => wins.some(([a, b]) => c.t >= a && c.t <= b)).length;
+}
+
 export function stats(state, now) {
   const deltas = EVAL_METRICS.map(m => evalDelta(state, m.k));
   const main = ['breath', 'sleep', 'energy'].map(k => evalDelta(state, k));
@@ -347,6 +354,8 @@ export function stats(state, now) {
     reasons: state.reasons.length,
     breaths: state.breaths,
     attempts: state.attempts.length,
+    returns: (state.relapses || []).length,
+    relapseCravings: relapseCravings(state),
     domains: domainScores(state, now),
     retro: !!state.retro,
     ...reflectionStats(state, now),
@@ -398,6 +407,12 @@ export function formatLife(min) {
 
 /* ---------- panorama del año y mensajes de identidad ---------- */
 
+/** Hay cigarros anotados en una recaída (activa o ya superada) dentro de [from, to). */
+function relapseCigsIn(state, from, to) {
+  const r = state.relapse;
+  return !!(r && r.cigs.some(t => t >= from && t < to));
+}
+
 /** Rejilla tipo GitHub: columnas = semanas (lunes a domingo), estado por día: free (nivel 1-4), slip, none, future. */
 export function yearGrid(state, now, weeks = 53) {
   const today = new Date(now); today.setHours(0, 0, 0, 0);
@@ -411,7 +426,7 @@ export function yearGrid(state, now, weeks = 53) {
     const ds = d.getTime(), de = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
     const cell = { ts: ds, key: dateKey(ds), status: 'none', level: 0 };
     if (ds > today.getTime()) cell.status = 'future';
-    else if (state.attempts.some(a => a.end >= ds && a.end < de)) { cell.status = 'slip'; tally.slip++; }
+    else if (state.attempts.some(a => a.end >= ds && a.end < de) || relapseCigsIn(state, ds, de)) { cell.status = 'slip'; tally.slip++; }
     else {
       const hit = iv.find(([a, b]) => a < de && b > ds);
       if (hit) {

@@ -9,6 +9,7 @@ App gamificada para dejar de fumar, centrada en las primeras horas, días y sema
 - **Mapa del deseo**: modelo orientativo del deseo físico y psicológico, con la zona de caída (días 7–21) marcada.
 - **Personaje 3D low-poly** que evoluciona en 7 dimensiones: energía, respiración y movimiento, piel, cuerpo, calma mental, concentración y orden.
 - **Logros y XP**: hitos, antojos vencidos, constancia, ahorro, evolución del personaje, metas. XP doble durante los primeros 21 días. Una recaída no borra XP, logros ni tu mejor racha.
+- **Modo recaída**: si fumas, QuitPal no te suelta. Anota cada cigarro sin juicio, ve el balance real (dinero, tiempo, vida), un contador y los hitos de salud desde tu último cigarro, lo que lograste en tu última racha y un camino de vuelta por escalones (pausa de 10 min, menos de la mitad, 12 h, 24 h). Puedes durar minutos o semanas y retomar el contador desde tu último cigarro, sin perder ni un minuto.
 - **Botón SOS** para antojos: cuenta atrás de 10 min, respiración guiada, tus razones y consejos por fase.
 - **Misiones diarias** y check-in de ánimo.
 - **Progreso**: autoevaluación de respiración, sueño, energía y olfato/gusto frente a tu punto de partida.
@@ -36,6 +37,7 @@ La app es HTML/CSS/JS plano en `www/` (sin bundler), empaquetada con [Capacitor]
 | --- | --- |
 | `www/js/data.js` | Hitos de salud, fases, logros, dimensiones del personaje, misiones |
 | `www/js/engine.js` | Cálculos puros (tiempo, dinero, XP, retrospectiva) |
+| `www/js/relapse.js` | Modo recaída: resumen, mensajes por etapa, escalones de vuelta y SOS de recaída |
 | `www/js/avatar.js` | Avatar pixel art: un sprite por semana del primer año (`www/img/avatar/wNN.png`) |
 | `www/js/app.js` | Interfaz |
 | `.github/workflows/android.yml` | Compila y publica el APK en cada push |

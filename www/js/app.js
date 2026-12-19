@@ -11,6 +11,7 @@ import { TREATS, TREAT_ICONS, walletLog } from './wallet.js';
 import { isNative, loadBuild, askNotifPermission, scheduleNotifications, onNotificationTap, checkUpdate } from './native.js';
 import { FE, MENTE, EVIDENCE, EXTRA_BY_ID, slotsForDate, upcomingSlots } from './reflections.js';
 import { VERSES } from './verses.js';
+import { relapseSummary, relapseMessages, relapseDeck, relapseSosSlides, RELAPSE_NUDGES } from './relapse.js';
 const VERSES_BY_KEY = k => VERSES[k];
 
 const $app = document.getElementById('app');
@@ -104,6 +105,17 @@ async function rescheduleAll() {
       list.push({ id: 5000 + i, at: sl.at, title: `${kindIcon(sl.kind)} ${sl.title}`, body: sl.verse ? `${sl.verse.ref}: ${firstSentence(sl.body, 90)}` : firstSentence(sl.body), extra: { refl: sl.key } });
     });
   }
+  if (!s.quitAt && s.relapse && s.profile) {
+    const now = Date.now(), r = s.relapse;
+    MILESTONES.forEach((m, i) => {
+      const at = r.lastAt + m.min * 60000;
+      if (m.min <= 2880 && at > now + 5000) list.push({ id: 1000 + i, at, title: `${m.icon} ${m.title}`, body: `Desde tu último cigarro. ${m.text}` });
+    });
+    for (let d = 1; d <= 7; d++) {
+      const at = new Date(now); at.setDate(at.getDate() + d); at.setHours(10, 30, 0, 0);
+      list.push({ id: 7000 + d, at: at.getTime(), title: '🌱 QuitPal sigue contigo', body: RELAPSE_NUDGES[(d - 1) % RELAPSE_NUDGES.length] });
+    }
+  }
   await scheduleNotifications(list);
 }
 
@@ -158,8 +170,17 @@ function addEventXp(base, label) {
 /* ---------- progreso: hitos y logros ---------- */
 function checkProgress() {
   const s = S.get();
-  if (!s.profile || !s.quitAt) return;
+  if (!s.profile) return;
   const now = Date.now();
+  if (!s.quitAt) {
+    const lg = s.relapse ? E.newlyEarned(s, now) : [];
+    if (lg.length) {
+      S.update(st => { lg.forEach(a => { st.earned[a.id] = now; }); });
+      lg.forEach(a => celebrationQueue.push({ icon: a.icon, title: a.title, text: `Logro: ${a.hint}`, xp: a.xp, kind: 'logro' }));
+      if ($ov.classList.contains('hidden') && !sosSession) showCelebration();
+    }
+    return;
+  }
   const hitos = E.newlySeen(s, now);
   if (hitos.length) {
     S.update(st => { hitos.forEach(m => { st.seen[m.id] = true; }); });
@@ -240,7 +261,7 @@ function render() {
   $app.classList.toggle('ob-mode', showOb || (!s.profile && !s.onboarded));
   if (showOb) { renderOnboarding(); return; }
   if (!s.profile) { if (!s.onboarded) { showOb = true; obStep = 0; renderOnboarding(); return; } renderSetup(); return; }
-  if (!s.quitAt) { renderRestart(); return; }
+  if (!s.quitAt) { if (s.relapse) renderRelapse(); else renderRestart(); return; }
   const views = { hoy: viewHoy, progreso: viewProgreso, dinero: viewDinero, logros: viewLogros, yo: viewYo };
   $app.innerHTML = `${demoBar()}${views[tab]()}`
     + `<button class="sos" id="sos">SOS</button>`
@@ -1045,6 +1066,157 @@ function renderRestart() {
   document.getElementById('go').onclick = () => { startNow(); };
 }
 
+/* ---------- acompañamiento durante la recaída ---------- */
+let relMsgIdx = 0;
+const MSG_ICON = { ahora: '🌱', mente: '🧠', cuerpo: '🫁', balance: '⚖️', logro: '🏆', fe: '✝️', ayuda: '🩺' };
+
+function relapseClockHtml(sum) {
+  const t = E.formatDuration(sum.sinceLast);
+  return [['d', t.d, 'días'], ['h', t.h, 'horas'], ['m', t.m, 'min'], ['s', t.s, 'seg']].map(([, v, l]) => `<div class="u"><b>${p2(v)}</b><span>${l}</span></div>`).join('');
+}
+
+function relapseNextHtml(sum, now) {
+  const { next, prev, el } = sum.micro;
+  if (!next) return '<div class="muted small">Has superado todos los hitos del primer año: tu cuerpo ya está en otra etapa.</div>';
+  const from = prev ? prev.min : 0;
+  const pct = Math.max(0, Math.min(1, (el - from) / (next.min - from)));
+  return `<div class="muted small">Próximo hito desde tu último cigarro</div>
+    <div class="row" style="margin-top:4px"><span style="font-size:22px">${next.icon}</span><b class="grow">${esc(next.title)}</b><span id="rl-next-in">${fin(sum.lastAt + next.min * 60000, now)}</span></div>
+    <div class="bar" style="height:6px;margin-top:6px"><i id="rl-bar" style="width:${(pct * 100).toFixed(1)}%"></i></div>`;
+}
+
+function renderRelapse() {
+  const s = S.get(), now = Date.now(), cur = s.profile ? s.profile.currency : '€';
+  const sum = relapseSummary(s, now);
+  const msgs = relapseMessages(s, sum, s.showFaith);
+  const msg = msgs[relMsgIdx % msgs.length];
+  const maxDay = Math.max(1, sum.baseline, ...sum.byDay.map(d => d.n));
+  const dayLetter = ts => ['D', 'L', 'M', 'X', 'J', 'V', 'S'][new Date(ts).getDay()];
+  const plans = sum.triggers.slice(0, 2);
+  const prev = sum.prev;
+  const stageLabel = sum.stage.id === 'momento' ? 'Un momento' : sum.stage.id === 'horas' ? 'Unas horas' : `Día ${sum.days} de la recaída`;
+  $app.innerHTML = `<div class="rl">
+    <section class="card dark rl-hero">
+      <div class="hero-top"><span class="phase-chip" style="--c:#8fb4e8">🌱 Modo recaída</span><span class="muted small">${esc(stageLabel)}</span></div>
+      <h1 class="rl-h">Sigues aquí, y yo contigo.</h1>
+      <p class="rl-sub">No eres tu recaída. El contador de tu cuerpo vuelve a correr desde el último cigarro.</p>
+      <div class="clock" id="rl-clock">${relapseClockHtml(sum)}</div>
+      <div class="stage">sin fumar desde el último cigarro</div>
+      <div id="rl-next" style="margin-top:12px">${relapseNextHtml(sum, now)}</div>
+      <button class="btn rl-back" id="rl-resume">🌅 Volver a dejarlo</button>
+      <div class="rl-row"><button class="btn ghost" id="rl-sos">⏳ Tengo un antojo</button><button class="btn ghost" id="rl-cig">+1 He fumado</button></div>
+    </section>
+
+    <section class="card">
+      <div class="row"><b class="grow" style="font-size:13px">${MSG_ICON[msg.kind] || '🌱'} Para este momento</b><button class="btn small ghost" id="rl-other">Otro</button></div>
+      <p style="font-size:17px;line-height:1.45;margin:8px 0 0">${esc(msg.text)}</p>${msg.cite ? `<div class="muted small" style="margin-top:6px">${esc(msg.cite)}</div>` : ''}
+    </section>
+
+    <section class="card">
+      <h3 style="margin:0 0 4px">Hoy, sin juicio</h3>
+      <div class="rl-today"><b>${sum.today}</b><span>${sum.today === 1 ? 'cigarro' : 'cigarros'} hoy · tu hábito era de ${sum.baseline}</span></div>
+      <div class="rl-bars">${sum.byDay.map(d => `<div class="rl-bar"><i style="height:${Math.max(3, Math.round(d.n / maxDay * 48))}px" class="${d.n ? 'on' : ''}"></i><small>${dayLetter(d.ts)}</small><b>${d.n || ''}</b></div>`).join('')}</div>
+      <p class="muted small">Menos también es camino, pero lo que cuenta de verdad es llegar a cero. ${sum.total > 1 ? '<button class="linkbtn" id="rl-undo">Deshacer el último</button>' : ''}</p>
+    </section>
+
+    <section class="card">
+      <h3 style="margin:0 0 8px">El balance real</h3>
+      <div class="rl-grid">
+        <div><b>${sum.total}</b><span>${sum.total === 1 ? 'cigarro' : 'cigarros'}</span></div>
+        <div><b>${money(sum.cost.money)}</b><span>gastados</span></div>
+        <div><b>${sum.cost.hours.toFixed(sum.cost.hours < 10 ? 1 : 0)} h</b><span>de tu tiempo</span></div>
+        <div><b>${E.formatLife(sum.cost.lifeMin)}</b><span>de vida (est.)</span></div>
+      </div>
+      <p class="muted small" style="margin-top:8px">Es lo que el cigarro te cobra por algo que no te da: el alivio es solo la abstinencia que él mismo creó. Si fumaras tu hábito completo un día más serían ${money(sum.dayCost.money)}.</p>
+      <div style="margin-top:10px">
+        <div class="muted small">Tu cuerpo desde el último cigarro</div>
+        <div class="rl-meter"><span>CO en sangre</span><div class="bar"><i style="width:${(sum.co * 100).toFixed(0)}%"></i></div><b>${(sum.co * 100).toFixed(0)} %</b></div>
+        <div class="rl-meter"><span>Nicotina</span><div class="bar"><i style="width:${(sum.nic * 100).toFixed(0)}%"></i></div><b>${(sum.nic * 100).toFixed(0)} %</b></div>
+        <p class="muted small" style="margin-top:4px">Cada cigarro vuelve a subir ambos. Orientativo: vidas medias de ~5 h (CO) y ~2 h (nicotina).</p>
+      </div>
+    </section>
+
+    ${prev ? `<section class="card next">
+      <h3 style="margin:0 0 6px">Lo que lograste, y sigue siendo tuyo</h3>
+      <p style="margin:0 0 8px">Tu última racha: <b>${E.formatDuration(prev.ms, true)}</b> sin fumar.</p>
+      <div class="rl-grid dim">
+        <div><b>${prev.cigs}</b><span>cigarros evitados</span></div>
+        <div><b>${money(prev.money)}</b><span>ahorrados</span></div>
+        <div><b>${prev.milestones}</b><span>hitos de salud</span></div>
+        <div><b>${num(E.totalXp(s, now))}</b><span>XP conservados</span></div>
+      </div>
+      ${prev.top.length ? `<p class="small" style="margin:8px 0 0">${prev.top.map(m => `${m.icon} ${esc(m.title)}`).join(' · ')}</p>` : ''}
+      <p class="small muted" style="margin:6px 0 0">Algunos efectos (el CO, el pulso) se revierten en horas; el cuerpo recupera rápido cuando vuelves.</p>
+    </section>` : ''}
+
+    <section class="card">
+      <h3 style="margin:0 0 8px">Tu camino de vuelta</h3>
+      ${sum.ladder.map(l => `<div class="step ${l.done ? 'done' : ''}"><span class="chk">${l.done ? '✓' : ''}</span><div><b>${l.icon} ${esc(l.label)}</b>${l.hint ? `<div class="muted small">${esc(l.hint)}</div>` : ''}</div></div>`).join('')}
+      <p class="muted small" style="margin-top:8px">Puedes volver a dejarlo en cualquier momento. El contador arranca desde tu último cigarro: no pierdes ni un minuto.</p>
+    </section>
+
+    ${plans.length || s.reasons.length ? `<section class="card">
+      ${plans.length ? `<h3 style="margin:0 0 6px">Lo que provocó la recaída</h3>${plans.map(t => `<p class="small"><b>${t.icon} ${esc(t.label)}.</b> ${esc(t.plan)}</p>`).join('')}` : ''}
+      ${s.reasons.length ? `<h3 style="margin:10px 0 6px">Tus razones</h3>${s.reasons.slice(0, 4).map(r => `<p class="small" style="margin:4px 0">💚 ${esc(r)}</p>`).join('')}` : ''}
+    </section>` : ''}
+    <div style="height:90px"></div>
+  </div><button class="sos" id="sos">SOS</button>`;
+  on('sos', openSos);
+  on('rl-sos', openSos);
+  on('rl-other', () => { relMsgIdx++; keepScroll(); });
+  on('rl-undo', () => { S.update(st => { S.undoCig(st); }); rescheduleAll(); toast('Anotación deshecha'); keepScroll(); });
+  on('rl-cig', () => {
+    S.update(st => { S.logCig(st, Date.now()); });
+    rescheduleAll(); vibrate(30);
+    toast('Anotado, sin juicio. El contador vuelve a cero desde ahora.');
+    keepScroll();
+  });
+  on('rl-resume', openResume);
+}
+
+function openResume() {
+  const s = S.get(), now = Date.now(), r = s.relapse;
+  if (!r) return;
+  const since = now - r.lastAt;
+  openOverlay(`<div class="modal-card">
+    <div class="big-i">🌅</div>
+    <h3 style="font-size:22px">Volver a dejarlo</h3>
+    <p>Tu contador arrancará desde tu último cigarro y ya llevarás <b id="rs-pre">${E.formatDuration(since, true)}</b>. No pierdes ni un minuto.</p>
+    <label style="text-align:left">¿Desde cuándo cuenta?</label>
+    <input type="datetime-local" id="rs-at" value="${toLocalInput(r.lastAt)}" min="${toLocalInput(r.lastAt)}" max="${toLocalInput(now)}">
+    <p class="muted small" style="text-align:left">Por defecto, desde tu último cigarro. Puedes mover la hora hacia delante si prefieres empezar más tarde.</p>
+    <button class="btn" id="rs-ok" style="margin-top:12px">Retomar mi contador</button>
+    <button class="btn ghost" id="rs-cancel" style="margin-top:8px">Aún no</button>
+  </div>`);
+  document.getElementById('rs-cancel').onclick = closeOverlay;
+  document.getElementById('rs-at').oninput = e => { const v = new Date(e.target.value).getTime(); if (v) document.getElementById('rs-pre').textContent = E.formatDuration(Math.max(0, Date.now() - v), true); };
+  document.getElementById('rs-ok').onclick = () => {
+    const v = new Date(document.getElementById('rs-at').value).getTime();
+    const t = Date.now();
+    S.update(st => {
+      S.resumeFromRelapse(st, t, v || r.lastAt);
+      E.milestoneState(st, t).done.forEach(m => { st.seen[m.id] = true; });
+    });
+    const left = E.elapsedMs(S.get(), t);
+    closeOverlay(); tab = 'hoy';
+    celebrationQueue.push({ icon: '🌅', title: 'Otra vez en pie', text: `Retomaste tu contador: ya llevas ${E.formatDuration(left, true)} sin fumar. Volver es lo que hace fuerte a una racha.`, xp: 0, kind: 'grit' });
+    rescheduleAll(); checkProgress(); render(); window.scrollTo(0, 0);
+    if (!celebrationQueue.length) return;
+    if ($ov.classList.contains('hidden') && !sosSession) showCelebration();
+  };
+}
+
+function relapseTick() {
+  const s = S.get();
+  if (!s.relapse || s.quitAt) return;
+  const now = Date.now(), sum = relapseSummary(s, now);
+  const c = document.getElementById('rl-clock');
+  const html = relapseClockHtml(sum);
+  if (c && c.innerHTML !== html) c.innerHTML = html;
+  const n = document.getElementById('rl-next-in');
+  if (n && sum.micro.next) n.textContent = fin(sum.lastAt + sum.micro.next.min * 60000, now);
+}
+
 function startNow() {
   S.update(s => { s.quitAt = Date.now(); s.seen = {}; });
   rescheduleAll();
@@ -1059,25 +1231,39 @@ function openSlip() {
   const topK = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
   const top = topK && SLIP_TRIGGERS.find(x => x.k === topK);
   const best = Math.max(s0.attempts.reduce((a, t) => Math.max(a, t.ms), 0), E.elapsedMs(s0, now0));
+  const WHEN = [['Ahora mismo', 0], ['Hace 1 hora', 1], ['Hace 3 horas', 3], ['Ayer', 24]];
   openOverlay(`<div class="modal-card">
     <div class="big-i">🌱</div>
     <h3 style="font-size:22px">Gracias por contarlo</h3>
-    <p>${esc(SLIP_MESSAGES[0])}</p>
+    <p>No te dejo solo: abrimos el <b>modo recaída</b>. Cuenta lo que fumes sin juicio y vuelve cuando quieras, sin perder ni un minuto.</p>
     <p class="small" style="background:#dfecb4;border-radius:14px;padding:10px;text-align:left"><b>Lo que conservas:</b> ${num(E.totalXp(s0, now0))} XP · ${Object.keys(s0.earned).length} logros · mejor racha ${E.formatDuration(best, true)}</p>
-    <label style="text-align:left">¿Qué la provocó? (elige lo que encaje)</label>
+    <label style="text-align:left">¿Cuándo fue?</label>
+    <div id="slip-when" style="display:flex;flex-wrap:wrap;gap:6px;text-align:left">${WHEN.map(([l, h], i) => `<button type="button" class="chip${i === 0 ? ' sel' : ''}" data-when="${h}" style="cursor:pointer;${i === 0 ? 'background:var(--lime);font-weight:800' : ''}">${l}</button>`).join('')}</div>
+    <label style="text-align:left;margin-top:10px">¿Cuántos cigarros?</label>
+    <input id="slip-n" type="number" inputmode="numeric" min="1" max="60" value="1">
+    <label style="text-align:left;margin-top:10px">¿Qué la provocó? (elige lo que encaje)</label>
     <div id="slip-trig" style="display:flex;flex-wrap:wrap;gap:6px;text-align:left">${SLIP_TRIGGERS.map(t => `<button type="button" class="chip" data-trig="${t.k}" style="cursor:pointer">${t.icon} ${esc(t.label)}</button>`).join('')}</div>
     ${top && counts[topK] > 1 ? `<p class="muted small" style="text-align:left">Tu disparador más repetido hasta ahora: ${top.icon} <b>${esc(top.label)}</b> (${counts[topK]} veces).</p>` : ''}
     <input id="slip-why" maxlength="140" placeholder="Si quieres, añade un detalle…" style="margin-top:8px">
-    <button class="btn danger" id="slip-ok" style="margin-top:14px">Reiniciar el contador</button>
+    <button class="btn danger" id="slip-ok" style="margin-top:14px">Registrarlo y seguir juntos</button>
     <button class="btn ghost" id="slip-cancel" style="margin-top:8px">Cancelar, no he fumado</button>
   </div>`);
+  let whenH = 0;
   document.getElementById('slip-cancel').onclick = closeOverlay;
+  document.querySelectorAll('[data-when]').forEach(b => b.onclick = () => {
+    whenH = +b.dataset.when;
+    document.querySelectorAll('[data-when]').forEach(x => { const on = x === b; x.classList.toggle('sel', on); x.style.background = on ? 'var(--lime)' : ''; x.style.fontWeight = on ? '800' : ''; });
+  });
   document.querySelectorAll('[data-trig]').forEach(b => b.onclick = () => { b.classList.toggle('sel'); b.style.background = b.classList.contains('sel') ? 'var(--lime)' : ''; b.style.fontWeight = b.classList.contains('sel') ? '800' : ''; });
   document.getElementById('slip-ok').onclick = () => {
     const why = document.getElementById('slip-why').value.trim();
     const triggers = [...document.querySelectorAll('[data-trig].sel')].map(b => b.dataset.trig);
-    S.update(s => { S.endAttempt(s, Date.now(), why, triggers); s.lastSlip = { at: Date.now(), triggers, why }; });
-    closeOverlay(); tab = 'hoy'; render();
+    const n = +document.getElementById('slip-n').value || 1;
+    const at = Math.max(S.get().quitAt || 0, Date.now() - whenH * 3600000);
+    S.update(s => { S.beginRelapse(s, at, why, triggers, n); });
+    relMsgIdx = 0;
+    rescheduleAll();
+    closeOverlay(); tab = 'hoy'; render(); window.scrollTo(0, 0);
   };
 }
 
@@ -1100,8 +1286,9 @@ function closeSos() {
 function openSos() {
   if (sosSession) return;
   const s = S.get(), now = Date.now();
-  const deck = phraseDeck(s, now);
-  const slides = wrappedSlides(s, now, deck);
+  const inRelapse = !!s.relapse && !s.quitAt;
+  const deck = inRelapse ? relapseDeck(s) : phraseDeck(s, now);
+  const slides = inRelapse ? relapseSosSlides(s, now, deck) : wrappedSlides(s, now, deck);
   S.update(st => { st.sosSeen = deck.ids(); });
   const el = document.createElement('div');
   el.id = 'story';
@@ -1128,7 +1315,7 @@ function storyToolsHtml(sl) {
     <div class="story-hint">Toca la frase para ver otra</div>
     ${acc('sosideas', 'Ideas para distraerte', DISTRACTIONS.map(d => `<div class="dist">${d}</div>`).join(''), { cls: 'mini' })}
     <button class="btn good" id="sos-won" style="margin-top:12px">Lo superé 💪</button>
-    <button class="btn ghost" id="sos-slip" style="margin-top:8px">He fumado…</button>`;
+    <button class="btn ghost" id="sos-slip" style="margin-top:8px">${S.get().relapse && !S.get().quitAt ? 'He fumado otro' : 'He fumado…'}</button>`;
 }
 
 function drawStory() {
@@ -1152,7 +1339,10 @@ function drawStory() {
     $('sos-phrase').textContent = sl.quote;
     vibrate(10);
   };
-  on('sos-slip', () => { closeSos(); openSlip(); });
+  on('sos-slip', () => {
+    if (S.get().relapse && !S.get().quitAt) { closeSos(); S.update(st => { S.logCig(st, Date.now()); }); rescheduleAll(); toast('Anotado, sin juicio. Sigo contigo.'); render(); return; }
+    closeSos(); openSlip();
+  });
   on('sos-won', () => {
     const sec = Math.round((Date.now() - ss.start) / 1000), br = ss.breaths;
     closeSos();
@@ -1204,11 +1394,12 @@ function tick() {
 let lastMinute = -1;
 setInterval(() => {
   tick();
+  relapseTick();
   checkProgress();
   const m = Math.floor(Date.now() / 60000);
   if (m !== lastMinute) {
     lastMinute = m;
-    if ((tab === 'progreso' || tab === 'hoy') && !showOb && $ov.classList.contains('hidden') && !sosSession && document.activeElement.tagName !== 'INPUT') keepScroll();
+    if ((tab === 'progreso' || tab === 'hoy' || S.get().relapse) && !showOb && $ov.classList.contains('hidden') && !sosSession && document.activeElement.tagName !== 'INPUT') keepScroll();
   }
 }, 1000);
 
@@ -1219,7 +1410,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ch
   buildInfo = await loadBuild();
   render();
   checkProgress();
-  if (S.get().quitAt && isNative()) rescheduleAll();
+  if ((S.get().quitAt || S.get().relapse) && isNative()) rescheduleAll();
   onNotificationTap(extra => {
     if (extra && extra.health) { closeSos(); showOb = false; tab = 'progreso'; sub.progreso = 'cuerpo'; render(); openReflectionById(extra.health); return; }
     if (extra && extra.refl) { closeSos(); showOb = false; tab = 'hoy'; render(); const sl = findSlotByKey(extra.refl); if (sl) openReflection(sl); }

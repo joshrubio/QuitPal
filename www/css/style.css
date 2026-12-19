@@ -335,3 +335,38 @@ nav button.on i { filter: none; }
 @keyframes breathe { 0%, 100% { transform: translateX(-50%) scale(1, 1); } 50% { transform: translateX(-50%) scale(1.008, 1.016); } }
 @media (prefers-reduced-motion: reduce) { .avatar-img.in, .avatar-fx.in { animation: none; } }
 .avatar-img.out { opacity: 0; }
+
+/* ---------- modo recaída ---------- */
+.rl { padding: 14px 14px 0; max-width: 480px; margin: 0 auto; }
+.rl-hero { text-align: center; }
+.rl-hero .muted { color: #b9b39c; }
+.rl-hero .bar { background: #3a372b; }
+.rl-hero .bar > i { background: var(--lime); }
+.rl-h { font-size: 26px; margin: 12px 0 2px; }
+.rl-sub { margin: 0 0 4px; color: #d9d3bd; font-size: 14px; line-height: 1.4; }
+.rl-hero .btn.ghost { border-color: #5a5640; color: var(--on-ink); }
+.rl-back { background: var(--lime); color: var(--ink); margin-top: 14px; font-size: 16px; }
+.rl-row { display: flex; gap: 8px; margin-top: 8px; }
+.rl-row .btn { padding: 12px 8px; font-size: 14px; }
+.rl-today { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 10px; }
+.rl-today b { font-size: 38px; line-height: 1; letter-spacing: -.03em; }
+.rl-today span { color: var(--mute); font-size: 13px; }
+.rl-bars { display: flex; gap: 6px; align-items: flex-end; height: 86px; margin-bottom: 8px; }
+.rl-bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; height: 100%; }
+.rl-bar i { width: 100%; max-width: 26px; background: var(--bg2); border-radius: 6px; display: block; }
+.rl-bar i.on { background: var(--accent); }
+.rl-bar small { font-size: 10px; color: var(--mute); }
+.rl-bar b { font-size: 11px; min-height: 13px; }
+.rl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rl-grid div { background: var(--bg2); border-radius: 14px; padding: 10px; }
+.rl-grid.dim div { background: rgba(21,20,14,.08); }
+.rl-grid b { display: block; font-size: 20px; letter-spacing: -.02em; }
+.rl-grid span { font-size: 12px; color: var(--mute); }
+.rl-meter { display: grid; grid-template-columns: 92px 1fr 44px; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; }
+.rl-meter b { text-align: right; font-size: 13px; }
+.rl-meter .bar > i { background: var(--accent); }
+.step { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+.step:first-of-type { border-top: 0; }
+.step .chk { flex: none; width: 24px; height: 24px; border: 2px solid #cfc7aa; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 900; }
+.step.done .chk { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+.linkbtn { background: none; padding: 0; color: var(--blue); text-decoration: underline; font-size: inherit; }
