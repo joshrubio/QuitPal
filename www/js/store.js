@@ -38,6 +38,7 @@ export function defaultState() {
     evals: {},           // 'YYYY-MM-DD': { breath, sleep, energy, taste, t }
     breaths: 0,
     notif: false,
+    sosRead: [],         // ids de lecturas del SOS ya mostradas (no se repiten hasta agotar el mazo)
     sosSeen: [],         // ids de frases del SOS ya mostradas (para no repetirlas)
     onboarded: false,    // ya vio la presentación inicial
   };

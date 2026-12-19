@@ -5,7 +5,7 @@ import * as E from './engine.js';
 import * as S from './store.js';
 import { cravingChart, ring, evalChart, projectionChart, progressRing } from './visuals.js';
 import { demoState, DEMO_DAYS } from './demo.js';
-import { wrappedSlides, phraseDeck } from './wrapped.js';
+import { wrappedSlides, phraseDeck, sosReadings, withReadings } from './wrapped.js';
 import { mountAvatar, mountSprite, stageName } from './avatar.js';
 import { fxState } from './avatar-fx.js';
 import { TREATS, TREAT_ICONS, walletLog } from './wallet.js';
@@ -1459,8 +1459,10 @@ function openSos() {
   const s = S.get(), now = Date.now();
   const inRelapse = !!s.relapse && !s.quitAt;
   const deck = inRelapse ? relapseDeck(s) : phraseDeck(s, now);
-  const slides = inRelapse ? relapseSosSlides(s, now, deck) : wrappedSlides(s, now, deck);
-  S.update(st => { st.sosSeen = deck.ids(); });
+  const base = inRelapse ? relapseSosSlides(s, now, deck) : wrappedSlides(s, now, deck);
+  const rd = sosReadings(s, now, Math.random, inRelapse ? relapseSummary(s, now).sinceLast : E.elapsedMs(s, now));
+  const slides = withReadings(base, rd.slides);
+  S.update(st => { st.sosSeen = deck.ids(); st.sosRead = rd.ids; });
   const el = document.createElement('div');
   el.id = 'story';
   document.body.appendChild(el);
@@ -1471,6 +1473,14 @@ function openSos() {
 }
 
 function storySlideHtml(sl) {
+  if (sl.read) {
+    const r = sl.read;
+    return `<div class="story-kicker">${esc(sl.kicker)}</div><h2 class="story-rt">${esc(r.title)}</h2>
+      ${r.verse ? `<blockquote class="story-verse">${esc(r.verse.text)}<cite>${esc(r.verse.ref)}</cite></blockquote>` : ''}
+      <p class="story-rb">${esc(r.body)}</p>
+      ${r.practice ? `<div class="story-phrase"><b>Ahora, prueba:</b> ${esc(r.practice)}</div>` : ''}
+      ${r.src ? `<div class="story-src">${esc(r.src)}</div>` : ''}`;
+  }
   if (sl.quote) return `<div class="story-kicker">${esc(sl.kicker)}</div><div class="story-quote">«${esc(sl.quote)}»</div>`;
   return `<div class="story-kicker">${esc(sl.kicker)}</div>
     <div class="story-big">${esc(sl.big)}</div><div class="story-unit">${esc(sl.unit)}</div>

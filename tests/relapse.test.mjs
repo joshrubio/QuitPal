@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../www/js/engine.js';
 import * as S from '../www/js/store.js';
+import { sosReadings, withReadings } from '../www/js/wrapped.js';
 import { relapseSpriteKey, packLeftGuess, relapseSummary, relapseMessages, resumeAt, previousStreak, relapseSosSlides, relapseDeck } from '../www/js/relapse.js';
 import { demoState } from '../www/js/demo.js';
 import { ACHIEVEMENTS } from '../www/js/data.js';
@@ -245,4 +246,21 @@ test('el sprite de recaída cambia con la etapa y con el tiempo sin fumar', () =
   assert.equal(key(400, 2), 'r3');
   assert.equal(key(60, 7), 'r4');
   assert.equal(key(60, 25), 'r5');
+});
+
+test('lecturas del SOS: tres por apertura, sin repetir hasta agotar el mazo y respetando la fe', () => {
+  const s = fresh(10); s.showFaith = true;
+  const seen = new Set();
+  for (let i = 0; i < 6; i++) {
+    const r = sosReadings(s, now);
+    assert.equal(r.slides.length, 3);
+    r.slides.forEach(sl => { assert.ok(!seen.has(sl.id), 'repetida ' + sl.id); seen.add(sl.id); assert.ok(sl.read.title && sl.read.body); });
+    s.sosRead = r.ids;
+  }
+  assert.ok(sosReadings(s, now).slides.some(sl => sl.read.verse));
+  s.showFaith = false;
+  assert.ok(sosReadings(s, now).slides.every(sl => !sl.read.verse));
+  const merged = withReadings([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'z', tools: true }], sosReadings(s, now).slides);
+  assert.equal(merged.length, 8);
+  assert.equal(merged[merged.length - 1].id, 'z');
 });

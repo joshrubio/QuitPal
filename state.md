@@ -112,3 +112,6 @@ Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), 
 - Sprites cuantizados a 96 colores (de 5,5 MB a ~0,8 MB); copia automática comprueba el intervalo antes de parsear; `checkUpdate` cacheada 6 h.
 - Avatares de recaída `r0..r5` (momento, horas, días, semanas, aguantando ≥6 h, levantándose ≥24 h): `relapseSpriteKey` + `mountSprite`.
 - Corrección: los repintados no pedidos (volver a la app, llegada de la comprobación de actualización) borraban lo escrito en el alta y en «Mi hábito»; `render` conserva ahora los campos editados.
+
+## Lecturas en el SOS
+- Cada apertura de SOS (también en recaída) intercala 3 lecturas: mente, cuerpo o relato real, y un pasaje (con fe activada) o más contenido sin ella. Salen de `MENTE`, `FE`, salud y voces, abriéndose con los días sin fumar; el mazo `sosRead` evita repetir hasta agotarlo. Función `sosReadings` en `wrapped.js`.

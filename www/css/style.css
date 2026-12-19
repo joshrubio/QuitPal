@@ -373,3 +373,10 @@ nav button.on i { filter: none; }
 .step .chk { flex: none; width: 24px; height: 24px; border: 2px solid #cfc7aa; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 900; }
 .step.done .chk { background: var(--lime); border-color: var(--lime); color: var(--ink); }
 .linkbtn { background: none; padding: 0; color: var(--blue); text-decoration: underline; font-size: inherit; }
+
+.story-rt{text-transform:none;opacity:1;color:inherit;letter-spacing:-.02em;font-size:24px;line-height:1.2;font-weight:900;letter-spacing:-.02em;margin:8px 0 10px}
+.story-rb{font-size:16px;line-height:1.5;font-weight:600;opacity:.9;margin:0}
+.story-verse{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:rgba(21,20,14,.1);font-size:17px;line-height:1.45;font-weight:700;font-style:italic}
+.story-verse cite{display:block;margin-top:6px;font-size:12px;font-style:normal;font-weight:800;opacity:.7}
+.story-src{margin-top:10px;font-size:11px;opacity:.55}
+.story-read .story-phrase{font-size:15px}

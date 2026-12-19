@@ -2,7 +2,7 @@
 // Funciones puras: reciben el estado y devuelven datos (sin tocar el DOM).
 import * as E from './engine.js';
 import { ACHIEVEMENTS, DOMAINS } from './data.js';
-import { MENTE, FE } from './reflections.js';
+import { MENTE, FE, EXTRA } from './reflections.js';
 import { VERSES } from './verses.js';
 import { reached, upcoming, AREAS } from './health.js';
 import { identityOfDay } from './identity.js';
@@ -301,4 +301,60 @@ export function wrappedSlides(s, now, deck = phraseDeck(s, now)) {
 
   slides.push({ id: 'respira', theme: 'ink', kicker: 'Ahora, respira', tools: true, quote: deck.draw('any'), nextPhrase: () => deck.draw('any') });
   return slides;
+}
+
+/* ---------- lecturas del SOS ---------- */
+const cut = (txt, max = 560) => {
+  if (txt.length <= max) return txt;
+  const part = txt.slice(0, max), i = Math.max(part.lastIndexOf('. '), part.lastIndexOf('; '));
+  return (i > 200 ? part.slice(0, i + 1) : part.replace(/\s+\S*$/, '') + '…');
+};
+
+/**
+ * Lecturas para los minutos del antojo: una de mente (técnica), una de cuerpo o de relato real y, con la fe activada,
+ * un pasaje; sin ella, otra de mente. Cada una sale del mazo `s.sosRead` y no se repite hasta agotarlo, así que cada
+ * día y cada vez que abres SOS es distinta. El contenido se abre con los días sin fumar (`elMs`).
+ * Devuelve { slides, ids }.
+ */
+export function sosReadings(s, now, rng = Math.random, elMs = E.elapsedMs(s, now)) {
+  const day = elMs / E.DAY, seen = new Set(s.sosRead || []);
+  const upto = (arr, k) => arr.slice(0, Math.max(10, Math.ceil(k)));
+  const salud = EXTRA.filter(x => x.kind === 'salud' && x.min * 60000 <= elMs);
+  const pools = {
+    mente: upto(MENTE, 12 + day * 0.7),
+    fe: upto(FE, 14 + day * 0.9),
+    salud: salud.length ? salud : EXTRA.filter(x => x.kind === 'salud').slice(0, 3),
+    voz: EXTRA.filter(x => x.kind === 'voz'),
+  };
+  const draw = k => {
+    const pool = pools[k];
+    let free = pool.filter(x => !seen.has(x.id));
+    if (!free.length) { pool.forEach(x => seen.delete(x.id)); free = pool; }
+    const it = free[Math.floor(rng() * free.length)];
+    seen.add(it.id);
+    return it;
+  };
+  const META = {
+    mente: ['cream', '🧠 Para tu mente'], salud: ['blue', '🫁 Lo que pasa en tu cuerpo'],
+    voz: ['yellow', '🗣️ Una historia real'], fe: ['olive', '✝️ Una palabra para hoy'],
+  };
+  const make = k => {
+    const it = draw(k), v = k === 'fe' && it.v ? VERSES[it.v] : null;
+    return { id: 'lee_' + it.id, theme: META[k][0], kicker: META[k][1],
+      read: { title: it.title, body: cut(it.body, v ? 420 : 560), verse: v ? { text: v.text, ref: v.ref } : null, practice: it.practice || '', src: it.src || '' } };
+  };
+  const second = rng() < 0.5 ? 'salud' : 'voz';
+  const slides = [make('mente'), make(second), make(s.showFaith ? 'fe' : (second === 'salud' ? 'voz' : 'salud'))];
+  return { slides, ids: [...seen].slice(-300) };
+}
+
+/** Reparte las lecturas entre las pantallas, dejando la de respirar al final. */
+export function withReadings(slides, readings) {
+  const last = slides[slides.length - 1], body = slides.slice(0, -1), out = [];
+  const step = Math.max(2, Math.floor(body.length / (readings.length + 1)));
+  let r = 0;
+  body.forEach((sl, i) => { out.push(sl); if ((i + 1) % step === 0 && r < readings.length) out.push(readings[r++]); });
+  while (r < readings.length) out.push(readings[r++]);
+  out.push(last);
+  return out;
 }
