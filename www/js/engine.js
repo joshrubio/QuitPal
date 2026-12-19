@@ -384,3 +384,63 @@ export function formatLife(min) {
   if (min < 1440) return `${(min / 60).toFixed(1).replace('.0', '')} h`;
   return `${(min / 1440).toFixed(1).replace('.0', '')} días`;
 }
+
+/* ---------- panorama del año y mensajes de identidad ---------- */
+
+/** Rejilla tipo GitHub: columnas = semanas (lunes a domingo), estado por día: free (nivel 1-4), slip, none, future. */
+export function yearGrid(state, now, weeks = 53) {
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const dow = (today.getDay() + 6) % 7; // lunes = 0
+  const first = new Date(today); first.setDate(first.getDate() - dow - (weeks - 1) * 7);
+  const iv = smokeFreeIntervals(state, now);
+  const cells = [];
+  const tally = { free: 0, slip: 0 };
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = new Date(first); d.setDate(first.getDate() + i);
+    const ds = d.getTime(), de = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+    const cell = { ts: ds, key: dateKey(ds), status: 'none', level: 0 };
+    if (ds > today.getTime()) cell.status = 'future';
+    else if (state.attempts.some(a => a.end >= ds && a.end < de)) { cell.status = 'slip'; tally.slip++; }
+    else {
+      const hit = iv.find(([a, b]) => a < de && b > ds);
+      if (hit) {
+        const k = Math.max(0, Math.floor((ds - hit[0]) / DAY));
+        cell.status = 'free'; cell.level = k < 7 ? 1 : k < 21 ? 2 : k < 66 ? 3 : 4; tally.free++;
+      }
+    }
+    cells.push(cell);
+  }
+  const months = [];
+  for (let w = 0; w < weeks; w++) {
+    const d = new Date(cells[w * 7].ts);
+    if (w === 0 || d.getMonth() !== new Date(cells[(w - 1) * 7].ts).getMonth()) months.push({ w, label: d.toLocaleDateString('es-ES', { month: 'short' }) });
+  }
+  return { cells, weeks, months, ...tally };
+}
+
+/** Datos para los mensajes de identidad de quien ya ha registrado recaídas. */
+export function identityContext(state, now) {
+  const p = state.profile;
+  const cur = elapsedMs(state, now), life = lifetimeMs(state, now);
+  const best = Math.max(cur, state.attempts.reduce((a, t) => Math.max(a, t.ms), 0));
+  const last = state.attempts.length ? state.attempts[state.attempts.length - 1] : null;
+  const { next } = milestoneState(state, now);
+  const toYear = state.quitAt ? Math.max(0, Math.ceil((state.quitAt + 365 * DAY - now) / DAY)) : null;
+  const projCigs = p ? Math.round(cigsAvoided(365 * DAY, p)) : 0;
+  return {
+    attempts: state.attempts.length,
+    curDays: Math.floor(cur / DAY),
+    bestDays: Math.floor(best / DAY),
+    totalDays: Math.floor(life / DAY),
+    toBest: Math.max(0, Math.ceil((best - cur) / DAY)),
+    sinceSlip: last ? Math.floor((now - last.end) / DAY) : null,
+    nextTitle: next ? next.title : null,
+    nextAt: next && state.quitAt ? state.quitAt + next.min * 60000 : null,
+    toYear,
+    yearAt: state.quitAt ? state.quitAt + 365 * DAY : null,
+    yearCigs: projCigs,
+    yearMoney: p ? Math.round(moneySaved(365 * DAY, p)) : 0,
+    currency: p ? p.currency : '€',
+    cigsSoFar: p ? Math.floor(cigsAvoided(life, p)) : 0,
+  };
+}

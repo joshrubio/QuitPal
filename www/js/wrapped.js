@@ -5,6 +5,7 @@ import { ACHIEVEMENTS, DOMAINS } from './data.js';
 import { MENTE, FE } from './reflections.js';
 import { VERSES } from './verses.js';
 import { reached, upcoming, AREAS } from './health.js';
+import { identityOfDay } from './identity.js';
 
 const plural = (n, a, b) => (n === 1 ? a : b);
 const fmtMoney = (n, cur) => `${n.toFixed(n < 100 ? 2 : 0)} ${cur}`;
@@ -228,6 +229,11 @@ export function wrappedSlides(s, now, deck = phraseDeck(s, now)) {
       text: 'Fumar reiniciaría ese trabajo. Tu cuerpo lleva tiempo reparándose.',
       phrase: deck.draw('body'),
     });
+  }
+
+  if (s.attempts.length && s.quitAt && p) {
+    const im = identityOfDay(E.identityContext(s, now), s.showFaith, Math.floor(now / E.DAY));
+    slides.push({ id: 'identidad', theme: 'ink', kicker: 'Quién eres ahora', quote: im.text });
   }
 
   const earned = ACHIEVEMENTS.filter(a => s.earned[a.id]).sort((a, b) => s.earned[b.id] - s.earned[a.id]);

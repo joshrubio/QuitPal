@@ -229,6 +229,19 @@ nav button.on i { filter: none; }
 .verse { margin: 12px 0; padding: 12px 14px; border-left: 4px solid var(--gold); background: #fbf3cf; border-radius: 0 16px 16px 0; font-style: italic; line-height: 1.5; }
 .verse cite { display: block; margin-top: 8px; font-style: normal; font-size: 12px; color: #8a6a00; }
 .new-b { display: inline-block; background: var(--lime); color: #111; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; vertical-align: middle; }
+.ident { background: linear-gradient(135deg, #dfecb4, #fffdf4); }
+.pan-scroll { overflow-x: auto; padding-bottom: 6px; }
+.pan-months { display: grid; font-size: 10px; color: var(--mute); height: 14px; width: max-content; }
+.pan { display: flex; gap: 3px; width: max-content; margin-top: 2px; }
+.pw { display: flex; flex-direction: column; gap: 3px; }
+.pd { display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: #e7e1cc; }
+.pd.future { background: transparent; }
+.pd.none { background: #e7e1cc; }
+.pd.slip { background: #e0523d; }
+.pd.free.l1 { background: #cfe58b; }
+.pd.free.l2 { background: #9fd04c; }
+.pd.free.l3 { background: #5fae2a; }
+.pd.free.l4 { background: #2f7d14; }
 .why { margin-top: 12px; padding: 12px; border-radius: 16px; background: #e6eef7; font-size: 14px; }
 .practice { margin-top: 12px; padding: 12px; border-radius: 16px; background: #dfecb4; font-size: 14px; }
 .bricks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }

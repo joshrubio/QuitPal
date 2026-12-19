@@ -30,6 +30,12 @@ export function demoState(days = 21, now = Date.now(), faith = true) {
     s.evals[E.dateKey(t)] = { breath: v(2), sleep: v(2), energy: v(2), taste: v(2), t };
   });
 
+  if (days >= 20) {
+    const ms = 8 * E.DAY;
+    s.attempts.push({ start: s.quitAt - 9 * E.DAY, end: s.quitAt - E.DAY, ms, why: 'Salida con amigos', triggers: ['alcohol', 'amigos'] });
+    s.xpBanked += E.milestoneXp(ms);
+  }
+
   s.reasons = ['Respirar bien y subir escaleras sin ahogarme', 'Ahorrar para un viaje'];
   s.goals = [{ id: 'd1', name: 'Auriculares', price: 60, icon: '🎧' }, { id: 'd2', name: 'Escapada de fin de semana', price: 250, icon: '✈️' }];
 

@@ -1,5 +1,6 @@
 import { MILESTONES, ACHIEVEMENTS, TIPS, DISTRACTIONS, MOODS, SLIP_MESSAGES, SLIP_TRIGGERS, EVAL_METRICS, DOMAINS, INVEST_CATS } from './data.js';
 import { AREAS, HEALTH, reached, upcoming } from './health.js';
+import { identityOfDay } from './identity.js';
 import * as E from './engine.js';
 import * as S from './store.js';
 import { cravingChart, ring, evalChart, projectionChart, progressRing } from './visuals.js';
@@ -260,6 +261,39 @@ function bindShell() {
   bindView[tab] && bindView[tab]();
 }
 
+let identOffset = 0;
+const IDENT_KIND = { identidad: '🪪 Quién eres', logro: '🏆 Lo que has logrado', proyeccion: '🔭 Hacia dónde vas', reinicio: '🌱 Tu nuevo comienzo', fe: '✝️ Una palabra para ti' };
+function identityCardHtml(s, now) {
+  if (!s.attempts.length || !s.quitAt || !s.profile) return '';
+  const c = E.identityContext(s, now);
+  const m = identityOfDay(c, s.showFaith, Math.floor(now / E.DAY), identOffset);
+  return `<section class="card ident">
+    <div class="row"><b class="grow" style="font-size:13px">${IDENT_KIND[m.kind] || IDENT_KIND.identidad}</b><button class="btn small ghost" data-idother="1" aria-label="Otro mensaje">Otro</button></div>
+    <p style="font-size:17px;line-height:1.4;margin:8px 0 0">${esc(m.text)}</p>${m.cite ? `<div class="muted small" style="margin-top:6px">${esc(m.cite)}</div>` : ''}
+  </section>`;
+}
+
+function panoramaHtml(s, now) {
+  const g = E.yearGrid(s, now);
+  const dayNames = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  const cols = [];
+  for (let w = 0; w < g.weeks; w++) {
+    let col = '';
+    for (let r = 0; r < 7; r++) {
+      const c = g.cells[w * 7 + r];
+      col += `<i class="pd ${c.status} l${c.level}" data-pday="${c.key}|${c.status}|${c.level}"></i>`;
+    }
+    cols.push(`<div class="pw">${col}</div>`);
+  }
+  const months = g.months.map(m => `<span style="grid-column:${m.w + 1}">${m.label}</span>`).join('');
+  return `<h2>Tu año, día a día</h2>
+    <section class="card">
+      <div class="pan-scroll" id="pan-scroll"><div class="pan-months" style="grid-template-columns:repeat(${g.weeks},14px)">${months}</div><div class="pan">${cols.join('')}</div></div>
+      <div class="legend" style="margin-top:8px"><span><i class="pd free l1"></i>Sin fumar</span><span><i class="pd free l4"></i>Racha larga</span>${g.slip ? '<span><i class="pd slip"></i>Recaída</span>' : ''}<span><i class="pd none"></i>Sin datos</span></div>
+      <p class="muted small" id="pan-info" style="margin-top:8px">${g.free} ${g.free === 1 ? 'día' : 'días'} sin fumar este año${g.slip ? ` · ${g.slip} ${g.slip === 1 ? 'recaída' : 'recaídas'}, y cada una te enseñó algo` : ''}. Cuanto más oscuro el verde, más larga la racha. Toca un día para ver el detalle.</p>
+    </section>`;
+}
+
 function viewHoy() {
   const s = S.get(), now = Date.now();
   const el = E.elapsedMs(s, now), days = el / E.DAY;
@@ -305,6 +339,8 @@ function viewHoy() {
     <div class="cnt"><i>🚭</i><b id="st-cigs">0</b><span>cigarros evitados</span></div>
     <button class="cnt" data-tab="dinero"><i>💰</i><b id="st-money">0</b><span>ahorrado</span></button>
   </div>
+
+  ${identityCardHtml(s, now)}
 
   <section class="card dark">
     <div class="row"><h3 class="grow" style="margin:0">Tu día</h3><span class="tag" style="background:#2a2820;border-color:#3a372b;color:#d9d3bb">${rdone + qdone + (ci ? 1 : 0)}/${sl.length + 3 + 1}</span></div>
@@ -370,6 +406,7 @@ function viewProgreso() {
         ${DOMAINS.map(dm => { const v = dom[dm.id], ti = v < 0.25 ? 0 : v < 0.5 ? 1 : v < 0.75 ? 2 : 3; return `<div class="dm"><div class="row"><span style="font-size:20px">${dm.icon}</span><b class="grow">${dm.label}</b><span class="muted small">${Math.round(v * 100)}%</span></div><div class="bar green" style="margin:6px 0 3px"><i style="width:${(v * 100).toFixed(0)}%"></i></div><div class="muted small">${dm.tiers[ti]}</div></div>`; }).join('')}
         <p class="muted small">Tu personaje evoluciona con los días sin fumar y mejora más rápido con tus hábitos: completa misiones de cuerpo, mente y orden. Si recaes, conserva parte de lo ganado.</p>
       </section>
+      ${panoramaHtml(s, now)}
       <h2>¿Cómo te encuentras?</h2>
       <section class="card">
         <p class="muted">${nEv ? 'Tu autoevaluación frente a tu punto de partida.' : 'Puntúa de 1 a 5 cómo estás en respiración, sueño, energía y olfato/gusto. La primera vez será tu punto de partida.'}</p>
@@ -688,6 +725,13 @@ const bindView = {
     on('eval-open', openEval);
     document.querySelectorAll('[data-reread]').forEach(b => b.onclick = () => openReflectionById(b.dataset.reread));
     document.querySelectorAll('[data-health]').forEach(b => b.onclick = () => openReflectionById(b.dataset.health));
+    document.querySelectorAll('[data-idother]').forEach(b => b.onclick = () => { identOffset++; render(); });
+    const ps = document.getElementById('pan-scroll'); if (ps) ps.scrollLeft = ps.scrollWidth;
+    document.querySelectorAll('[data-pday]').forEach(b => b.onclick = () => {
+      const [key, st, lv] = b.dataset.pday.split('|'); const [y, m, d] = key.split('-').map(Number);
+      const txt = st === 'slip' ? 'Recaída: un día para aprender' : st === 'free' ? `Sin fumar${lv > 3 ? ' · racha larga' : ''}` : st === 'future' ? 'Todavía no ha llegado' : 'Sin datos';
+      const info = document.getElementById('pan-info'); if (info) info.textContent = `${new Date(y, m - 1, d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}: ${txt}.`;
+    });
   },
   dinero() {
     const $ = id => document.getElementById(id);

@@ -59,3 +59,16 @@ Contadores (horas/cigarros/dinero), fases y XP, 30 hitos de salud, logros (incl.
 ## Pendiente
 - Avatar: los sprites con objetos altos sobre la cabeza (semanas 39, 47, 49, 50) salen con el personaje algo más pequeño; igualar la escala cortaría esos objetos, así que se dejó así.
 - Verificar con un médico o fuente propia las afirmaciones de salud antes de difundir la app.
+
+## Copia en la nube (Google Drive) — PENDIENTE, necesita al usuario
+Decisión del usuario: copia automática en su Google Drive (carpeta privada de la app) para no perder datos al desinstalar o cambiar de móvil. Hoy solo hay copias internas (cada 6 h y antes de acciones destructivas) y el respaldo automático de Android (`allowBackup`), que no está verificado con APK instalado fuera de Play Store.
+Pasos que debe hacer el usuario (unos 15 min, consola de Google Cloud):
+1. Crear un proyecto en Google Cloud y activar la API de Google Drive.
+2. Configurar la pantalla de consentimiento OAuth (usuario de prueba: su cuenta) con el ámbito `drive.appdata`.
+3. Crear una credencial OAuth de tipo Android: nombre de paquete `app.aire.dejardefumar` y la huella SHA-1 de la clave de firma de `keystore/` (Claude puede obtenerla sin mostrar contraseñas).
+4. Crear también un ID de cliente web si el plugin de inicio de sesión lo pide, y pasarle a Claude solo los ID públicos (nunca claves secretas ni contraseñas).
+Pasos de Claude después: añadir plugin nativo de inicio de sesión de Google, guardar/restaurar el JSON en `appDataFolder`, mostrar el estado en Yo › Mis datos, y comprobar que la compilación del APK (GitHub Actions) sigue funcionando. El inicio de sesión real solo se puede probar en el móvil.
+
+## Recaída y panorama (hecho)
+Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), mensajes de identidad solo con recaídas registradas (Hoy y SOS), calendario «Tu año, día a día» en Progreso › Evolución.
+

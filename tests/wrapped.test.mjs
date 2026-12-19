@@ -60,7 +60,7 @@ test('las frases del SOS no se repiten entre pulsaciones hasta agotar la lista',
     const deck = phraseDeck(s, now);
     size = deck.size;
     const sl = wrappedSlides(s, now, deck);
-    sl.forEach(x => { if (x.quote) shown.push(x.quote); if (x.phrase) shown.push(x.phrase); });
+    sl.forEach(x => { if (x.quote && x.id !== 'identidad') shown.push(x.quote); if (x.phrase) shown.push(x.phrase); });
     for (let i = 0; i < 3; i++) shown.push(sl[sl.length - 1].nextPhrase());
     s.sosSeen = deck.ids();
   }
