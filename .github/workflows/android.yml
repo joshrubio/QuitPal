@@ -70,7 +70,7 @@ jobs:
 
       - name: Compilar APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon -PversionCodeOverride=${{ github.run_number }} -PversionNameOverride=1.0.${{ github.run_number }}
+        run: chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon -PversionCodeOverride=${{ github.run_number }} -PversionNameOverride=1.0.${{ github.run_number }}
 
       - name: Preparar release
         run: |
