@@ -4,7 +4,7 @@ import * as E from './engine.js';
 import { ACHIEVEMENTS, DOMAINS } from './data.js';
 import { MENTE, FE } from './reflections.js';
 import { VERSES } from './verses.js';
-import { reached, upcoming } from './health.js';
+import { reached, upcoming, AREAS } from './health.js';
 
 const plural = (n, a, b) => (n === 1 ? a : b);
 const fmtMoney = (n, cur) => `${n.toFixed(n < 100 ? 2 : 0)} ${cur}`;
@@ -224,7 +224,7 @@ export function wrappedSlides(s, now, deck = phraseDeck(s, now)) {
     slides.push({
       id: 'salud', theme: 'cream', kicker: 'Lo que tu cuerpo ya ha hecho',
       big: String(rl.length), unit: plural(rl.length, 'cambio en tu cuerpo', 'cambios en tu cuerpo'),
-      items: [...bodyDone.map(h => [h.icon, h.title, h.area === 'respirar' ? 'respiración' : h.area === 'circulacion' ? 'circulación' : h.area === 'olor' ? 'olor' : h.area === 'piel' ? 'piel y pelo' : h.area === 'boca' ? 'boca' : h.area === 'cerebro' ? 'cerebro' : 'energía']), ...(bodyNext ? [[bodyNext.icon, bodyNext.title, `en ${E.formatDuration(bodyNext.min * 60000 - el, true)}`]] : [])].slice(0, 4),
+      items: [...bodyDone.map(h => [h.icon, h.title, AREAS[h.area].label.toLowerCase()]), ...(bodyNext ? [[bodyNext.icon, bodyNext.title, `en ${E.formatDuration(bodyNext.min * 60000 - el, true)}`]] : [])].slice(0, 4),
       text: 'Fumar reiniciaría ese trabajo. Tu cuerpo lleva tiempo reparándose.',
       phrase: deck.draw('body'),
     });

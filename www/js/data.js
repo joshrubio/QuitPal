@@ -44,7 +44,7 @@ export const MILESTONES = [
   { id: 'd240',  min: 240 * D,   kind: 'health', icon: '💇', xp: 1300, title: 'Pelo y piel, menos daño', text: 'Fumar se asocia a caída del pelo y canas prematuras; dejarlo detiene esa causa de daño, aunque el pelo se renueva despacio y no hay garantía de que rebrote lo perdido.', src: 'Revisión sistemática, 2021' },
   { id: 'y1',    min: 365 * D,   kind: 'health', icon: '👑', xp: 2500, title: 'Un año libre', text: 'El riesgo de enfermedad coronaria baja a aproximadamente la mitad que el de un fumador.', src: 'CDC · AHA' },
   { id: 'y5',    min: 5 * 365 * D,  kind: 'health', icon: '🧠', xp: 4000, title: 'Cinco años', text: 'El riesgo de ictus puede acercarse al de una persona que nunca fumó (2–5 años).', src: 'CDC' },
-  { id: 'y10',   min: 10 * 365 * D, kind: 'health', icon: '🌍', xp: 6000, title: 'Diez años', text: 'El riesgo de morir por cáncer de pulmón es aproximadamente la mitad que el de un fumador.', src: 'ACS' },
+  { id: 'y10',   min: 10 * 365 * D, kind: 'health', icon: '🌍', xp: 6000, title: 'Diez años', text: 'El riesgo de morir por cáncer de pulmón es aproximadamente la mitad que el de un fumador, y el de cáncer de boca, garganta y laringe también se ha reducido a la mitad o más. Sigue bajando cada año.', src: 'ACS' },
   { id: 'y15',   min: 15 * 365 * D, kind: 'health', icon: '✨', xp: 8000, title: 'Quince años', text: 'El riesgo de enfermedad coronaria es similar al de alguien que nunca fumó.', src: 'ACS · AHA' },
 ];
 
