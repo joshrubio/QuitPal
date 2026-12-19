@@ -5,5 +5,11 @@
   "backgroundColor": "#0b1220",
   "android": {
     "backgroundColor": "#0b1220"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_quitpal",
+      "iconColor": "#6f8f1a"
+    }
   }
 }

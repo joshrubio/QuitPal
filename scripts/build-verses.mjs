@@ -64,6 +64,13 @@ const P = {
   sal40_2: ['Salmos', 'Salmo', 40, 2, 3],
   ro15_13: ['Romanos', 'Romanos', 15, 13, 13],
   jn1_4_4: ['1_Juan', '1 Juan', 4, 4, 4],
+  // Fichas del modo recaída
+  sal145_14: ['Salmos', 'Salmo', 145, 14, 14],
+  is55_2: ['Isaías', 'Isaías', 55, 2, 3],
+  lc14_28: ['Lucas', 'Lucas', 14, 28, 28],
+  co1_6_12: ['1_Corintios', '1 Corintios', 6, 12, 12],
+  hag1_6: ['Hageo', 'Hageo', 1, 5, 6],
+  sal37_23: ['Salmos', 'Salmo', 37, 23, 24],
   // Reflexiones de fe adicionales
   mi7_8: ['Miqueas', 'Miqueas', 7, 8, 8],
   jon3_1: ['Jonás', 'Jonás', 3, 1, 2],

@@ -128,3 +128,81 @@ test('previousStreak es null sin intentos previos', () => {
   const s = fresh(2);
   assert.equal(previousStreak(s), null);
 });
+
+import { relapsePattern, relapseWallet, relapseCards, RELAPSE_CARDS } from '../www/js/relapse.js';
+import { VERSES } from '../www/js/verses.js';
+
+test('comprar un paquete resta de la cartera, y fumar resta tiempo recuperado', () => {
+  const s = fresh(30);
+  const bal = E.balance(s, now), tb = E.timeBalance(s, now);
+  S.beginRelapse(s, now - 3 * H, '', [], 4);
+  S.logPack(s, now - 3 * H, 6, 20);
+  const bal2 = E.balance(s, now);
+  assert.ok(Math.abs((bal - bal2) - 6 - (E.moneySaved(E.lifetimeMs(fresh(30), now), s.profile) - E.moneySaved(E.lifetimeMs(s, now), s.profile))) < 1e-6);
+  assert.equal(E.relapseSpent(s), 6);
+  assert.ok(E.timeBalance(s, now) <= tb - 4 * E.SMOKE_MIN_PER_CIG + 1e-6 || tb < 4 * E.SMOKE_MIN_PER_CIG);
+  assert.ok(S.undoPack(s));
+  assert.equal(E.relapseSpent(s), 0);
+});
+
+test('la cartera de la recaída mueve las metas y proyecta el ritmo actual', () => {
+  const s = fresh(40);
+  s.goals.push({ id: 'g1', name: 'Auriculares', price: 600, icon: '🎧' });
+  S.beginRelapse(s, now - 2 * 86400000, '', [], 6);
+  S.logCig(s, now - 3 * H);
+  S.logCig(s, now - H);
+  S.logPack(s, now - 86400000, 6, 20);
+  const w = relapseWallet(s, now);
+  assert.equal(w.buyCount, 1);
+  assert.ok(w.goals.find(g => g.goal.id === 'g1').delayDays > 2);
+  assert.ok(w.burn > 0 && w.keep.month === w.burn * 30);
+  assert.ok(E.projectBalance(s, now, now + 10 * 86400000) < E.balance(s, now));
+});
+
+test('el patrón distingue tanteo, golpe, escalada y bajada', () => {
+  const D = 86400000;
+  let s = fresh(15);
+  S.beginRelapse(s, now - 3 * H, '', [], 1);
+  assert.equal(relapsePattern(s, now).kind, 'tanteo');
+
+  s = fresh(15);
+  S.beginRelapse(s, now - 5 * H, '', [], 18);
+  assert.equal(relapsePattern(s, now).kind, 'golpe');
+
+  s = fresh(15);
+  S.beginRelapse(s, now - 3 * D, '', [], 2);
+  for (let i = 0; i < 9; i++) S.logCig(s, now - 20 * H + i * H);
+  assert.equal(relapsePattern(s, now).kind, 'escalada');
+
+  s = fresh(15);
+  S.beginRelapse(s, now - 3 * D, '', [], 16);
+  S.logCig(s, now - 2 * H);
+  S.logCig(s, now - 5 * H);
+  const pt = relapsePattern(s, now);
+  assert.equal(pt.trend, 'baja');
+  assert.equal(pt.kind, 'golpe');
+});
+
+test('las fichas se desbloquean por tiempo, antojos, paquetes y patrón; la fe se puede ocultar', () => {
+  const s = fresh(15);
+  s.cravings = [];
+  S.beginRelapse(s, now - 3 * H, '', [], 1);
+  const ids = (faith) => relapseCards(s, relapseSummary(s, now), now, faith).filter(x => x.open).map(x => x.card.id);
+  assert.ok(ids(true).includes('rc_f1') && ids(true).includes('rc_c1'));
+  assert.ok(!ids(true).includes('rc_f2') && !ids(true).includes('rc_d1'));
+  assert.ok(!ids(false).some(id => RELAPSE_CARDS.find(c => c.id === id).kind === 'fe'));
+  S.logPack(s, now, 6, 20);
+  assert.ok(ids(true).includes('rc_d1') && !ids(true).includes('rc_d1b'));
+  assert.ok(ids(false).includes('rc_d1b') && !ids(false).includes('rc_d1'));
+  const locked = relapseCards(s, relapseSummary(s, now), now, true).filter(x => !x.open);
+  assert.ok(locked.every(x => x.hint));
+});
+
+test('todas las fichas con pasaje apuntan a un versículo existente y están completas', () => {
+  for (const c of RELAPSE_CARDS) {
+    if (c.v) assert.ok(VERSES[c.v], c.id);
+    assert.ok(c.title && c.body && c.practice, c.id);
+    if (c.kind === 'fe') assert.ok(c.v, c.id);
+  }
+  assert.equal(new Set(RELAPSE_CARDS.map(c => c.id)).size, RELAPSE_CARDS.length);
+});

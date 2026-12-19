@@ -147,6 +147,8 @@ export const ACHIEVEMENTS = [
   // Vuelta tras una recaída
   { id: 'rp1',  cat: 'Vuelta', icon: '⏳', xp: 60,  title: 'Pausa en plena recaída',  hint: 'Vence un antojo (SOS) mientras estás en una recaída', test: s => s.relapseCravings >= 1 },
   { id: 'rp5',  cat: 'Vuelta', icon: '🧗', xp: 150, title: 'Cuesta arriba',           hint: 'Vence 5 antojos durante una recaída',               test: s => s.relapseCravings >= 5 },
+  { id: 'rc3',  cat: 'Vuelta', icon: '📜', xp: 60,  title: 'Palabra en la tormenta',  hint: 'Lee 3 fichas del modo recaída',                      test: s => s.relapseRead >= 3 },
+  { id: 'rc10', cat: 'Vuelta', icon: '🕯️', xp: 150, title: 'Luz en el camino de vuelta', hint: 'Lee 10 fichas del modo recaída',                  test: s => s.relapseRead >= 10 },
   { id: 'ret1', cat: 'Vuelta', icon: '🌅', xp: 80,  title: 'Otra vez en pie',         hint: 'Retoma el contador tras una recaída',               test: s => s.returns >= 1 },
   { id: 'ret3', cat: 'Vuelta', icon: '🧭', xp: 200, title: 'Siempre hay camino',      hint: 'Vuelve a empezar 3 veces tras recaídas',            test: s => s.returns >= 3 },
   // Constancia

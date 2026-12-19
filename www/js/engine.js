@@ -189,7 +189,31 @@ export function domainScores(state, now) {
 export function dailySaving(p) { return (p.cigsPerDay / p.packSize) * p.packPrice; }
 
 export function spentTotal(state) {
-  return state.goals.filter(g => g.boughtAt).reduce((a, g) => a + g.price, 0) + treatsSpent(state);
+  return state.goals.filter(g => g.boughtAt).reduce((a, g) => a + g.price, 0) + treatsSpent(state) + relapseSpent(state);
+}
+
+/** Dinero gastado en paquetes durante recaídas (sale de lo ahorrado). */
+export function relapseSpent(state) {
+  return (state.relapseBuys || []).reduce((a, b) => a + b.price, 0);
+}
+
+/** Cigarros fumados en recaídas (activa y superadas). */
+export function relapseCigsTotal(state) {
+  return (state.relapses || []).reduce((a, r) => a + r.cigs, 0) + (state.relapse ? state.relapse.cigs.length : 0);
+}
+
+/** Ritmo actual de la recaída en cigarros/día (últimas 24 h; al principio, ventana mínima de 12 h para no exagerar). */
+export function relapseRate(state, now) {
+  const r = state.relapse;
+  if (!r) return 0;
+  const win = Math.min(DAY, Math.max(12 * 3600000, now - r.start));
+  return r.cigs.filter(t => now - t <= win).length / (win / DAY);
+}
+
+/** Dinero/día que se va a este ritmo de recaída. */
+export function relapseBurn(state, now) {
+  const p = state.profile;
+  return p ? (relapseRate(state, now) / p.packSize) * p.packPrice : 0;
 }
 
 export function treatsSpent(state) {
@@ -204,7 +228,9 @@ export function balance(state, now) {
 export function projectBalance(state, now, ts) {
   if (!state.profile) return 0;
   const days = Math.max(0, (ts - now) / DAY);
-  return balance(state, now) + (state.quitAt ? days * dailySaving(state.profile) : 0);
+  const b = balance(state, now);
+  if (state.quitAt) return b + days * dailySaving(state.profile);
+  return state.relapse ? b - days * relapseBurn(state, now) : b;
 }
 
 /** Fecha (ms) en la que habrá `amount` disponible, o null si no se ahorra nada. */
@@ -283,7 +309,7 @@ export function timeStats(state, now) {
 /** Tiempo recuperado que aún no se ha reinvertido (minutos). */
 export function timeBalance(state, now) {
   const t = timeStats(state, now);
-  return Math.max(0, t.freedMin - t.investMin);
+  return Math.max(0, t.freedMin - t.investMin - relapseCigsTotal(state) * SMOKE_MIN_PER_CIG);
 }
 
 export function yearComparison(profile) {
@@ -355,6 +381,7 @@ export function stats(state, now) {
     breaths: state.breaths,
     attempts: state.attempts.length,
     returns: (state.relapses || []).length,
+    relapseRead: Object.keys(state.relapseRead || {}).length,
     relapseCravings: relapseCravings(state),
     domains: domainScores(state, now),
     retro: !!state.retro,

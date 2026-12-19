@@ -236,6 +236,30 @@ export const VERSES = {
     "ref": "1 Juan 4:4",
     "text": "Hijitos, vosotros sois de Dios, y los habéis vencido; porque el que en vosotros está, es mayor que el que está en el mundo."
   },
+  "sal145_14": {
+    "ref": "Salmo 145:14",
+    "text": "Sostiene Jehová á todos los que caen, Y levanta á todos los oprimidos."
+  },
+  "is55_2": {
+    "ref": "Isaías 55:2-3",
+    "text": "¿Por qué gastáis el dinero no en pan, y vuestro trabajo no en hartura? Oidme atentamente, y comed del bien, y deleitaráse vuestra alma con grosura. Inclinad vuestros oídos, y venid á mí; oid, y vivirá vuestra alma; y haré con vosotros pacto eterno, las misericordias firmes á David."
+  },
+  "lc14_28": {
+    "ref": "Lucas 14:28",
+    "text": "Porque ¿cuál de vosotros, queriendo edificar una torre, no cuenta primero sentado los gastos, si tiene lo que necesita para acabarla?"
+  },
+  "co1_6_12": {
+    "ref": "1 Corintios 6:12",
+    "text": "Todas las cosas me son lícitas, mas no todas convienen: todas las cosas me son lícitas, mas yo no me meteré debajo de potestad de nada."
+  },
+  "hag1_6": {
+    "ref": "Hageo 1:5-6",
+    "text": "Pues así ha dicho Jehová de los ejércitos: Pensad bien sobre vuestros caminos. Sembráis mucho, y encerráis poco; coméis, y no os hartáis; bebéis, y no os saciáis; os vestís, y no os calentáis; y el que anda á jornal recibe su jornal en trapo horadado."
+  },
+  "sal37_23": {
+    "ref": "Salmo 37:23-24",
+    "text": "Por Jehová son ordenados los pasos del hombre, Y aprueba su camino. Cuando cayere, no quedará postrado; Porque Jehová sostiene su mano."
+  },
   "mi7_8": {
     "ref": "Miqueas 7:8",
     "text": "Tú, enemiga mía, no te huelgues de mí: porque aunque caí, he de levantarme; aunque more en tinieblas, Jehová será mi luz."

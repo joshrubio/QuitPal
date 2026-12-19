@@ -22,6 +22,8 @@ export function defaultState() {
     lastSlip: null,      // última recaída: { at, triggers, why }
     relapse: null,       // recaída en curso: { start, cigs:[ts], lastAt, triggers, why, cap }
     relapses: [],        // recaídas ya superadas: { start, lastAt, end, cigs }
+    relapseBuys: [],     // paquetes comprados en recaídas: { t, price, size } (salen de la cartera)
+    relapseRead: {},     // fichas del modo recaída leídas: id -> timestamp
     xpEvents: 0,         // XP de antojos, check-ins, misiones y respiraciones
     xpBanked: 0,         // XP de hitos de rachas anteriores
     timeInvest: [],      // tiempo recuperado reinvertido: { t, cat, min }
@@ -166,6 +168,16 @@ export function undoCig(s) {
   r.cigs.pop();
   r.lastAt = Math.max(r.start, ...r.cigs);
   return true;
+}
+
+/** Anota la compra de un paquete: resta de la cartera y mueve las metas. */
+export function logPack(s, at, price, size) {
+  s.relapseBuys = s.relapseBuys || [];
+  s.relapseBuys.push({ t: at, price: Math.max(0, +price || 0), size: Math.max(1, Math.floor(+size) || 20) });
+}
+
+export function undoPack(s) {
+  return !!(s.relapseBuys && s.relapseBuys.length && s.relapseBuys.pop());
 }
 
 /** Cierra la recaída y reanuda el contador en `at` (entre el último cigarro y ahora). No pierde tiempo. */

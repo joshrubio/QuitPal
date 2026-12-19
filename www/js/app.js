@@ -11,7 +11,7 @@ import { TREATS, TREAT_ICONS, walletLog } from './wallet.js';
 import { isNative, loadBuild, askNotifPermission, scheduleNotifications, onNotificationTap, checkUpdate } from './native.js';
 import { FE, MENTE, EVIDENCE, EXTRA_BY_ID, slotsForDate, upcomingSlots } from './reflections.js';
 import { VERSES } from './verses.js';
-import { relapseSummary, relapseMessages, relapseDeck, relapseSosSlides, RELAPSE_NUDGES } from './relapse.js';
+import { relapseSummary, relapseMessages, relapseDeck, relapseSosSlides, RELAPSE_NUDGES, patternMessage, relapseCards } from './relapse.js';
 const VERSES_BY_KEY = k => VERSES[k];
 
 const $app = document.getElementById('app');
@@ -483,7 +483,7 @@ function viewDinero() {
     body = `<section class="card hero">
         <div class="muted">Disponible para gastar</div>
         <div class="clock bignum" style="margin:6px 0"><div class="u"><b id="bal-live" style="font-size:46px;color:var(--lime)">${m(bal)}</b></div></div>
-        <div class="muted small">Ahorrado en total ${m(saved)}${spent ? ` · gastado en metas ${m(spent)}` : ''}</div>
+        <div class="muted small">Ahorrado en total ${m(saved)}${spent - E.relapseSpent(s) > 0 ? ` · gastado en metas ${m(spent - E.relapseSpent(s))}` : ''}${E.relapseSpent(s) > 0 ? ` · paquetes en recaídas ${m(E.relapseSpent(s))}` : ''}</div>
       </section>
       <div class="grid2" style="margin-bottom:10px">
         <div class="stat"><b>${m(daily)}</b><span>al día</span></div><div class="stat"><b>${m(daily * 7)}</b><span>a la semana</span></div>
@@ -1119,6 +1119,12 @@ function renderRelapse() {
       <p class="muted small">Menos también es camino, pero lo que cuenta de verdad es llegar a cero. ${sum.total > 1 ? '<button class="linkbtn" id="rl-undo">Deshacer el último</button>' : ''}</p>
     </section>
 
+    ${patternCardHtml(sum, cur)}
+
+    ${walletCardHtml(sum, cur)}
+
+    ${cardsHtml(s, sum, now)}
+
     <section class="card">
       <h3 style="margin:0 0 8px">El balance real</h3>
       <div class="rl-grid">
@@ -1172,6 +1178,107 @@ function renderRelapse() {
     keepScroll();
   });
   on('rl-resume', openResume);
+  on('rl-pack', openPack);
+  on('rl-undopack', () => { S.update(st => { S.undoPack(st); }); toast('Compra deshecha'); keepScroll(); });
+  document.querySelectorAll('[data-rcard]').forEach(b => b.onclick = () => openRelapseCard(b.dataset.rcard));
+}
+
+const money0 = n => `${n.toFixed(Math.abs(n) < 100 ? 2 : 0)} ${S.get().profile ? S.get().profile.currency : '€'}`;
+
+function patternCardHtml(sum, cur) {
+  const pt = sum.pattern, wl = sum.wallet;
+  if (!pt || pt.kind === 'estable' || sum.total < 2) return '';
+  const m = patternMessage(pt, cur, { month: wl ? wl.keep.month : 0 });
+  const kinds = { escalada: 'var(--accent)', golpe: 'var(--accent)', bajando: 'var(--lime)', tanteo: 'var(--yellow)' };
+  return `<section class="card" style="border-left:6px solid ${kinds[pt.kind] || 'var(--line)'}">
+    <div class="row"><b class="grow">${m.icon} ${esc(m.title)}</b></div>
+    <p style="margin:8px 0 0;line-height:1.45">${esc(m.text)}</p>
+  </section>`;
+}
+
+function walletCardHtml(sum, cur) {
+  const wl = sum.wallet;
+  if (!wl) return '';
+  const rate = wl.rate < 10 ? wl.rate.toFixed(1).replace('.0', '') : Math.round(wl.rate);
+  const delayed = wl.goals.filter(g => g.delayDays >= 0.5).sort((a, b) => b.delayDays - a.delayDays).slice(0, 3);
+  return `<section class="card">
+    <h3 style="margin:0 0 8px">Tu cartera y tus metas</h3>
+    <div class="rl-grid">
+      <div><b>${money0(wl.balance)}</b><span>en tu cartera ahora</span></div>
+      <div><b>${wl.buyCount}</b><span>${wl.buyCount === 1 ? 'paquete comprado' : 'paquetes comprados'}${wl.buySpent ? ` · ${money0(wl.buySpent)}` : ''}</span></div>
+    </div>
+    <p class="muted small" style="margin:8px 0 0">Fumar un cigarro es un momento; comprar un paquete sale de lo que ya ahorraste y mueve tus metas. Anótalo para que la cartera sea honesta.</p>
+    <div class="rl-row"><button class="btn ghost" id="rl-pack" style="color:var(--ink);border-color:var(--ink)">🛒 Compré un paquete</button>${wl.buyCount ? '<button class="btn ghost" id="rl-undopack" style="color:var(--ink);border-color:var(--ink)">Deshacer la última</button>' : ''}</div>
+    ${delayed.length ? `<div style="margin-top:10px"><div class="muted small">Cuánto se alejan tus metas</div>${delayed.map(g => `<div class="row" style="padding:5px 0"><span style="font-size:20px">${esc(g.goal.icon || '🎯')}</span><span class="grow small">${esc(g.goal.name)}</span><b class="small">+${Math.round(g.delayDays)} ${Math.round(g.delayDays) === 1 ? 'día' : 'días'}</b></div>`).join('')}</div>` : ''}
+    <div class="rl-grid" style="margin-top:10px">
+      <div><b style="color:var(--accent)">−${money0(wl.keep.month)}</b><span>al mes si sigues a ~${rate} al día</span></div>
+      <div><b>+${money0(wl.back.month)}</b><span>al mes si vuelves a dejarlo hoy</span></div>
+    </div>
+  </section>`;
+}
+
+function cardsHtml(s, sum, now) {
+  const list = relapseCards(s, sum, now, s.showFaith);
+  if (!list.length) return '';
+  const open = list.filter(x => x.open), locked = list.filter(x => !x.open);
+  const unread = open.filter(x => !x.read).length;
+  const kindIc = { fe: '✝️', mente: '🧠', cuerpo: '🫁', dinero: '💰', ayuda: '🩺', logro: '🏆' };
+  return `<section class="card">
+    <div class="row"><h3 style="margin:0" class="grow">Fichas para este momento</h3>${unread ? `<span class="tag">${unread} ${unread === 1 ? 'nueva' : 'nuevas'}</span>` : ''}</div>
+    ${open.map(x => `<button class="quest ${x.read ? 'done' : ''}" data-rcard="${x.card.id}"><span class="chk">${x.read ? '✓' : ''}</span><span class="t">${kindIc[x.card.kind] || '📄'} ${esc(x.card.title)}</span></button>`).join('')}
+    ${locked.length ? `<div class="muted small" style="margin-top:8px">${locked.slice(0, 3).map(x => `🔒 ${esc(x.hint)}`).join('<br>')}</div>` : ''}
+  </section>`;
+}
+
+function openPack() {
+  const s = S.get(), p = s.profile;
+  if (!p) return;
+  openOverlay(`<div class="modal-card">
+    <div class="big-i">🛒</div>
+    <h3 style="font-size:22px">Anotar un paquete</h3>
+    <p class="muted small">Sin juicio: es para que tu cartera y tus metas cuenten la verdad.</p>
+    <label style="text-align:left">Precio (${esc(p.currency)})</label>
+    <input id="pk-price" type="number" inputmode="decimal" min="0" step="0.05" value="${p.packPrice}">
+    <label style="text-align:left;margin-top:10px">Cigarros por paquete</label>
+    <input id="pk-size" type="number" inputmode="numeric" min="1" value="${p.packSize}">
+    <button class="btn" id="pk-ok" style="margin-top:14px">Anotar compra</button>
+    <button class="btn ghost" id="pk-cancel" style="margin-top:8px">Cancelar</button>
+  </div>`);
+  document.getElementById('pk-cancel').onclick = closeOverlay;
+  document.getElementById('pk-ok').onclick = () => {
+    const price = +document.getElementById('pk-price').value || 0, size = +document.getElementById('pk-size').value || p.packSize;
+    S.update(st => { S.logPack(st, Date.now(), price, size); });
+    closeOverlay();
+    const wl = relapseSummary(S.get(), Date.now()).wallet;
+    const top = wl.goals.filter(g => g.delayDays >= 0.5).sort((a, b) => b.delayDays - a.delayDays)[0];
+    toast(`Anotado: −${money0(price)} de tu cartera.${top ? ` «${top.goal.name}» se aleja ${Math.round(top.delayDays)} d.` : ''}`);
+    render();
+  };
+}
+
+function openRelapseCard(id) {
+  const s = S.get(), now = Date.now();
+  const sum = relapseSummary(s, now);
+  const item = sum && relapseCards(s, sum, now, s.showFaith).find(x => x.card.id === id);
+  if (!item || !item.open) return;
+  const c = item.card, verse = c.v && VERSES_BY_KEY(c.v);
+  const read = !!(s.relapseRead || {})[c.id];
+  openOverlay(`<div class="sos-top"><b style="font-size:18px">${esc(c.title)}</b><button class="btn small ghost" id="rc-close">Cerrar</button></div>
+    <div class="card" style="margin-top:12px">
+      ${verse ? `<blockquote class="verse">${esc(verse.text)}<cite>${esc(verse.ref)} · Reina-Valera 1909</cite></blockquote>` : ''}
+      <p>${esc(c.body)}</p>
+      <div class="practice"><b>Para ahora</b><br>${esc(c.practice)}</div>
+      ${c.ev ? `<p class="muted small" style="margin-top:12px"><span class="tag">${esc(EVIDENCE[c.ev])}</span>${c.src ? ` · ${esc(c.src)}` : ''}</p>` : ''}
+    </div>
+    ${read ? '<p class="muted" style="text-align:center">✓ Ya la leíste</p>' : `<button class="btn good" id="rc-read">Leída · +${8 * E.xpMultiplier(s, now)} XP</button>`}`);
+  document.getElementById('rc-close').onclick = closeOverlay;
+  const rd = document.getElementById('rc-read');
+  if (rd) rd.onclick = () => {
+    S.update(st => { st.relapseRead = st.relapseRead || {}; st.relapseRead[c.id] = Date.now(); });
+    closeOverlay();
+    addEventXp(8, 'ficha leída');
+    checkProgress(); render();
+  };
 }
 
 function openResume() {
@@ -1241,6 +1348,7 @@ function openSlip() {
     <div id="slip-when" style="display:flex;flex-wrap:wrap;gap:6px;text-align:left">${WHEN.map(([l, h], i) => `<button type="button" class="chip${i === 0 ? ' sel' : ''}" data-when="${h}" style="cursor:pointer;${i === 0 ? 'background:var(--lime);font-weight:800' : ''}">${l}</button>`).join('')}</div>
     <label style="text-align:left;margin-top:10px">¿Cuántos cigarros?</label>
     <input id="slip-n" type="number" inputmode="numeric" min="1" max="60" value="1">
+    <label style="text-align:left;margin-top:10px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="slip-pack" style="width:auto"> Compré un paquete (sale de tu cartera)</label>
     <label style="text-align:left;margin-top:10px">¿Qué la provocó? (elige lo que encaje)</label>
     <div id="slip-trig" style="display:flex;flex-wrap:wrap;gap:6px;text-align:left">${SLIP_TRIGGERS.map(t => `<button type="button" class="chip" data-trig="${t.k}" style="cursor:pointer">${t.icon} ${esc(t.label)}</button>`).join('')}</div>
     ${top && counts[topK] > 1 ? `<p class="muted small" style="text-align:left">Tu disparador más repetido hasta ahora: ${top.icon} <b>${esc(top.label)}</b> (${counts[topK]} veces).</p>` : ''}
@@ -1260,7 +1368,8 @@ function openSlip() {
     const triggers = [...document.querySelectorAll('[data-trig].sel')].map(b => b.dataset.trig);
     const n = +document.getElementById('slip-n').value || 1;
     const at = Math.max(S.get().quitAt || 0, Date.now() - whenH * 3600000);
-    S.update(s => { S.beginRelapse(s, at, why, triggers, n); });
+    const pk = document.getElementById('slip-pack').checked, pr = S.get().profile;
+    S.update(s => { S.beginRelapse(s, at, why, triggers, n); if (pk && pr) S.logPack(s, at, pr.packPrice, pr.packSize); });
     relMsgIdx = 0;
     rescheduleAll();
     closeOverlay(); tab = 'hoy'; render(); window.scrollTo(0, 0);

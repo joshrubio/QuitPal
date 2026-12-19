@@ -89,3 +89,10 @@ Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), 
 - Logros nuevos (categoría «Vuelta»): `rp1`, `rp5`, `ret1`, `ret3`. El panorama del año marca como recaída los días con cigarros anotados.
 - Citas por verificar: Marlatt y Gordon 1985 (efecto de violación de la abstinencia), Parrott 2003 (el cigarro alivia la abstinencia que crea), Cochrane (medicación). Las cifras de CO (~5 h) y nicotina (~2 h) vienen de `engine.js`.
 - No verificado: notificaciones y la pantalla en un móvil real; solo probado en navegador (vista móvil) y con tests (`tests/relapse.test.mjs`).
+
+## Modo recaída, fase 2 — hecho
+- Paquetes: `state.relapseBuys` (`logPack`/`undoPack`). Restan de la cartera (`spentTotal` incluye `relapseSpent`), mueven las metas (`relapseWallet`: retraso en días) y `projectBalance` descuenta el ritmo de recaída (`relapseRate` = últimas 24 h, mínimo 12 h). Cada cigarro de una recaída resta `SMOKE_MIN_PER_CIG` de `timeBalance`.
+- Patrón (`relapsePattern`): tanteo / golpe / escalada / bajando según las primeras 24 h, las últimas 24 h y el hábito previo; `patternMessage` da el texto sin culpa.
+- 23 fichas desbloqueables (`RELAPSE_CARDS`, `relapseCards`) por tiempo, antojos, paquetes, cigarros, patrón o racha previa; las de fe usan RV1909 (6 pasajes nuevos en `scripts/build-verses.mjs`, `verses.js` regenerado) y tienen versión sin fe. Lectura en `state.relapseRead` (+8 XP, logros `rc3`, `rc10`).
+- Icono de notificaciones: `ic_stat_quitpal` (brote blanco, 5 densidades) + `plugins.LocalNotifications.smallIcon` en `capacitor.config.json`.
+- Citas nuevas por verificar: Kelly et al. 2010, Bowen y Marlatt 2009, Brandon et al. 1990.
