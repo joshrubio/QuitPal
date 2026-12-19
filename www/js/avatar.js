@@ -40,5 +40,23 @@ export function mountAvatar(el, days) {
   return true;
 }
 
+/* Sprite fijo (sin partículas) por nombre: lo usa el modo recaída (r0..r5). */
+export function mountSprite(el, name) {
+  el.classList.add('sprite');
+  const src = `img/avatar/${name}.png`;
+  const prev = el.querySelector('img.avatar-img');
+  if (prev && prev.getAttribute('src') === src) return;
+  const img = new Image();
+  img.className = 'avatar-img';
+  img.alt = 'Tu personaje';
+  img.draggable = false;
+  img.onload = () => {
+    el.querySelectorAll('img.avatar-img').forEach(o => { o.classList.add('out'); setTimeout(() => o.remove(), 400); });
+    el.appendChild(img);
+    requestAnimationFrame(() => img.classList.add('in'));
+  };
+  img.src = src;
+}
+
 import { WEEK_NAMES } from './avatar-names.js';
 export const stageName = days => WEEK_NAMES[weekFor(days)] || '';

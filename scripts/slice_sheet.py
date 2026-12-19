@@ -61,7 +61,7 @@ def groups(fg, n):
 
 
 def main():
-    src, weeks = sys.argv[1], [int(w) for w in sys.argv[2:]]
+    src, weeks = sys.argv[1], [int(w) if w.isdigit() else w for w in sys.argv[2:]]
     im = Image.open(src).convert('RGB')
     a = np.array(im)
     bg = background(a)
@@ -111,7 +111,7 @@ def main():
         tile.paste(Image.fromarray(rgba), ((W - (x1 - x0)) // 2, H - (y1 - y0)))
         k = HEIGHT / H
         tile = tile.resize((max(1, round(W * k)), HEIGHT), Image.NEAREST)
-        path = os.path.join(OUT, f'w{wk:02d}.png')
+        path = os.path.join(OUT, f'w{wk:02d}.png' if isinstance(wk, int) else f'{wk}.png')
         tile.save(path, optimize=True)
         print(path, tile.size)
 

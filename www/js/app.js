@@ -6,13 +6,13 @@ import * as S from './store.js';
 import { cravingChart, ring, evalChart, projectionChart, progressRing } from './visuals.js';
 import { demoState, DEMO_DAYS } from './demo.js';
 import { wrappedSlides, phraseDeck } from './wrapped.js';
-import { mountAvatar, stageName } from './avatar.js';
+import { mountAvatar, mountSprite, stageName } from './avatar.js';
 import { fxState } from './avatar-fx.js';
 import { TREATS, TREAT_ICONS, walletLog } from './wallet.js';
 import { isNative, loadBuild, askNotifPermission, scheduleNotifications, onNotificationTap, checkUpdate } from './native.js';
 import { FE, MENTE, EVIDENCE, EXTRA_BY_ID, slotsForDate, upcomingSlots } from './reflections.js';
 import { VERSES } from './verses.js';
-import { packLeftGuess, relapseSummary, relapseMessages, relapseDeck, relapseSosSlides, RELAPSE_NUDGES, patternMessage, relapseCards } from './relapse.js';
+import { packLeftGuess, relapseSummary, relapseSpriteKey, relapseMessages, relapseDeck, relapseSosSlides, RELAPSE_NUDGES, patternMessage, relapseCards } from './relapse.js';
 const VERSES_BY_KEY = k => VERSES[k];
 
 const $app = document.getElementById('app');
@@ -263,7 +263,28 @@ function demoBar() {
 /* ---------- vistas ---------- */
 let lastHtml = null;
 /** quiet: repinta solo si el HTML cambió (refresco periódico): sin parpadeo y sin trabajo inútil. */
-function render(quiet = false) {
+/* Los repintados que nadie ha pedido (volver a la app, llegada de la comprobación de actualización, minuto nuevo)
+   no deben borrar lo que la persona está escribiendo en un formulario. */
+function snapForm() {
+  const m = {};
+  $app.querySelectorAll('input[id], textarea[id], select[id]').forEach(el => {
+    if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked !== el.defaultChecked) m[el.id] = el.checked; }
+    else if (el.value !== el.defaultValue) m[el.id] = el.value;
+  });
+  return m;
+}
+function restoreForm(m) {
+  Object.keys(m).forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = m[id]; else el.value = m[id];
+  });
+}
+function render(quiet = false, keepForm = false) {
+  const snap = quiet || keepForm ? snapForm() : null;
+  renderView(quiet);
+  if (snap) restoreForm(snap);
+}
+function renderView(quiet = false) {
   const s = S.get();
   const prevHtml = lastHtml;
   lastHtml = null;
@@ -1127,6 +1148,7 @@ function renderRelapse(quiet = false, prevHtml = null) {
   const html = `<div class="rl">
     <section class="card dark rl-hero">
       <div class="hero-top"><span class="phase-chip" style="--c:#8fb4e8">🌱 Modo recaída</span><span class="muted small">${esc(stageLabel)}</span></div>
+      <div class="rl-char" id="rl-char"></div>
       <h1 class="rl-h">Sigues aquí, y yo contigo.</h1>
       <p class="rl-sub">No eres tu recaída. El contador de tu cuerpo vuelve a correr desde el último cigarro.</p>
       <div class="clock" id="rl-clock">${relapseClockHtml(sum)}</div>
@@ -1198,7 +1220,11 @@ function renderRelapse(quiet = false, prevHtml = null) {
   </div><button class="sos" id="sos">SOS</button>`;
   if (quiet && html === prevHtml) { lastHtml = prevHtml; return; }
   lastHtml = html;
+  const oldChar = document.getElementById('rl-char');
+  const keepChar = oldChar ? [...oldChar.childNodes] : [];
   $app.innerHTML = html;
+  const rc = document.getElementById('rl-char');
+  if (rc) { if (keepChar.length) rc.append(...keepChar); mountSprite(rc, relapseSpriteKey(sum)); }
   on('sos', openSos);
   on('rl-sos', openSos);
   on('rl-other', () => { relMsgIdx++; keepScroll(); });
@@ -1576,6 +1602,6 @@ document.addEventListener('visibilitychange', () => {
     if (extra && extra.refl) { closeSos(); showOb = false; tab = 'hoy'; render(); const sl = findSlotByKey(extra.refl); if (sl) openReflection(sl); }
   });
   updateInfo = await checkUpdate(buildInfo);
-  if (updateInfo) render();
+  if (updateInfo) render(false, true);
 })();
 

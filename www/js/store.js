@@ -66,13 +66,10 @@ function load() {
 /** Guarda una copia del estado guardado ahora mismo. force: ignora el intervalo de 6 h. */
 function snapshot(key, force) {
   try {
+    if (key === BK && !force && Date.now() - Number(localStorage.getItem(BK_T) || 0) < SIX_H) return;
     const prev = localStorage.getItem(KEY);
     if (!prev || !parseOk(prev)) return;
-    if (key === BK) {
-      const t = Number(localStorage.getItem(BK_T) || 0);
-      if (!force && Date.now() - t < SIX_H) return;
-      localStorage.setItem(BK_T, String(Date.now()));
-    }
+    if (key === BK) localStorage.setItem(BK_T, String(Date.now()));
     if (key === BK_PRE) localStorage.setItem(BK_PRE + '_t', String(Date.now()));
     localStorage.setItem(key, prev);
   } catch { /* almacenamiento lleno */ }

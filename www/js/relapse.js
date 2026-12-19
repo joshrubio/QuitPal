@@ -99,6 +99,16 @@ export function packLeftGuess(state) {
   return Math.max(0, bought - smoked);
 }
 
+/**
+ * Sprite del personaje en recaída: r0 un momento, r1 unas horas, r2 unos días, r3 semanas;
+ * si ya llevas un rato sin fumar, r4 (aguantando) a las 6 h y r5 (levantándose) a las 24 h.
+ */
+export function relapseSpriteKey(sum) {
+  if (sum.sinceLast >= E.DAY) return 'r5';
+  if (sum.sinceLast >= 6 * H) return 'r4';
+  return { momento: 'r0', horas: 'r1', dias: 'r2', semanas: 'r3' }[sum.stage.id];
+}
+
 /** Hay algo que reanudar sin perder tiempo: el contador vuelve a su último cigarro. */
 export function resumeAt(state, now, at) {
   const r = state.relapse;

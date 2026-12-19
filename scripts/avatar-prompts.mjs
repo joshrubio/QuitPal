@@ -88,3 +88,14 @@ export function sheetPrompt(weeks) {
 if (process.argv[1] && process.argv[1].endsWith('avatar-prompts.mjs') && process.argv.length > 2) {
   console.log(sheetPrompt(process.argv.slice(2).map(Number)));
 }
+
+// Láminas del modo recaída (www/img/avatar/r0..r5.png), generadas con estas descripciones (3 por lámina, misma serie):
+// python scripts/slice_sheet.py lamina.png r0 r1 r2   y   r3 r4 r5
+export const RELAPSE = [
+  ['r0', 'Un momento', 'de pie, un único cigarrillo encendido entre los dedos, mirándolo con duda; sobrepeso moderado'],
+  ['r1', 'Unas horas', 'sentado en un escalón con hombros caídos, cigarrillo en la boca, ojeras suaves; cenicero con pocas colillas'],
+  ['r2', 'Unos días', 'de pie encorvado, cigarrillo en la boca, ojeras marcadas, nube gris de humo; paquete vacío y colillas; sobrepeso marcado'],
+  ['r3', 'Semanas', 'sentado en el suelo encorvado, cigarrillo, ojeras muy marcadas, barriga muy redonda; cenicero lleno y dos paquetes vacíos'],
+  ['r4', 'Aguantando (≥6 h sin fumar)', 'postura de loto con ojos cerrados respirando; cigarrillo roto en el suelo'],
+  ['r5', 'Levantándose (≥24 h sin fumar)', 'de pie firme partiendo un cigarrillo en dos con una sonrisa decidida'],
+];

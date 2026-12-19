@@ -344,6 +344,7 @@ nav button.on i { filter: none; }
 .rl-hero .muted { color: #b9b39c; }
 .rl-hero .bar { background: #3a372b; }
 .rl-hero .bar > i { background: var(--lime); }
+.rl-char { position: relative; width: 150px; height: 214px; margin: 10px auto 0; border-radius: 26px; background: #a5ecca; overflow: hidden; }
 .rl-h { font-size: 26px; margin: 12px 0 2px; }
 .rl-sub { margin: 0 0 4px; color: #d9d3bd; font-size: 14px; line-height: 1.4; }
 .rl-hero .btn.ghost { border-color: #5a5640; color: var(--on-ink); }

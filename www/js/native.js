@@ -46,6 +46,17 @@ export function onNotificationTap(cb) {
 /** Compara el build instalado con el último release publicado por GitHub Actions. */
 export async function checkUpdate(info) {
   if (!info.repo || !info.build) return null;
+  const KEY = 'qs_upd_v1', now = Date.now();
+  try {
+    const c = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (c && c.build === info.build && now - c.t < 6 * 3600000) return c.res;
+  } catch { /* sin caché */ }
+  const res = await fetchUpdate(info);
+  try { localStorage.setItem(KEY, JSON.stringify({ t: now, build: info.build, res })); } catch { /* lleno */ }
+  return res;
+}
+
+async function fetchUpdate(info) {
   try {
     const r = await fetch(`https://api.github.com/repos/${info.repo}/releases/tags/latest`, { headers: { Accept: 'application/vnd.github+json' } });
     if (!r.ok) return null;

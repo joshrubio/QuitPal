@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../www/js/engine.js';
 import * as S from '../www/js/store.js';
-import { packLeftGuess, relapseSummary, relapseMessages, resumeAt, previousStreak, relapseSosSlides, relapseDeck } from '../www/js/relapse.js';
+import { relapseSpriteKey, packLeftGuess, relapseSummary, relapseMessages, resumeAt, previousStreak, relapseSosSlides, relapseDeck } from '../www/js/relapse.js';
 import { demoState } from '../www/js/demo.js';
 import { ACHIEVEMENTS } from '../www/js/data.js';
 
@@ -235,4 +235,14 @@ test('el sobrante de paquete se guarda por racha y se reanuda con el de la recaÃ
   S.resumeFromRelapse(s, now, null, 18);
   assert.equal(s.packLeft, 18);
   assert.equal(E.savedMoney(s, now) > 0, true);
+});
+
+test('el sprite de recaÃ­da cambia con la etapa y con el tiempo sin fumar', () => {
+  const key = (startH, lastH) => { const s = fresh(10); S.beginRelapse(s, now - startH * H, '', [], 1); s.relapse.lastAt = now - lastH * H; return relapseSpriteKey(relapseSummary(s, now)); };
+  assert.equal(key(1, 0.5), 'r0');
+  assert.equal(key(10, 2), 'r1');
+  assert.equal(key(60, 2), 'r2');
+  assert.equal(key(400, 2), 'r3');
+  assert.equal(key(60, 7), 'r4');
+  assert.equal(key(60, 25), 'r5');
 });

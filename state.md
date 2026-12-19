@@ -107,3 +107,8 @@ Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), 
 - `rescheduleAll` no reprograma si la lista de notificaciones no cambió (firma `lastSchedSig`); antes cancelaba y reprogramaba todo cada vez que se abría la app o se anotaba un cigarro.
 - Partículas del personaje (`avatar-fx.js`): ~20 fps con espera real, pausa fuera de pantalla/en segundo plano, interruptor «Efectos animados» en Yo › Ajustes (`state.fxOff`) y apagado automático con batería ≤20 % sin cargar. El pulso del botón SOS anima solo opacidad (compositor), no `box-shadow`.
 - No medido en un móvil real: conviene comparar el consumo de batería en Ajustes de Android tras un día de uso.
+
+## Optimización de carga y avatares de recaída
+- Sprites cuantizados a 96 colores (de 5,5 MB a ~0,8 MB); copia automática comprueba el intervalo antes de parsear; `checkUpdate` cacheada 6 h.
+- Avatares de recaída `r0..r5` (momento, horas, días, semanas, aguantando ≥6 h, levantándose ≥24 h): `relapseSpriteKey` + `mountSprite`.
+- Corrección: los repintados no pedidos (volver a la app, llegada de la comprobación de actualización) borraban lo escrito en el alta y en «Mi hábito»; `render` conserva ahora los campos editados.
