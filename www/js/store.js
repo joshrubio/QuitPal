@@ -13,6 +13,8 @@ export function defaultState() {
     quests: {},          // 'YYYY-MM-DD': { ids:{}, done:n, bonus:bool }
     earned: {},          // logro -> timestamp
     seen: {},            // hitos de salud ya celebrados en la racha actual
+    healthAnn: {},       // fichas de salud ya avisadas en la racha actual
+    healthRead: {},      // fichas de salud abiertas alguna vez
     xpEvents: 0,         // XP de antojos, check-ins, misiones y respiraciones
     xpBanked: 0,         // XP de hitos de rachas anteriores
     timeInvest: [],      // tiempo recuperado reinvertido: { t, cat, min }
@@ -84,6 +86,7 @@ export function endAttempt(s, now, why = '') {
   }
   s.quitAt = null;
   s.seen = {};
+  s.healthAnn = {};
 }
 
 export function exportJson() {

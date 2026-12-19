@@ -1,5 +1,5 @@
 import { MILESTONES, ACHIEVEMENTS, TIPS, DISTRACTIONS, MOODS, SLIP_MESSAGES, EVAL_METRICS, DOMAINS, INVEST_CATS } from './data.js';
-import { AREAS, reached, upcoming } from './health.js';
+import { AREAS, HEALTH, reached, upcoming } from './health.js';
 import * as E from './engine.js';
 import * as S from './store.js';
 import { cravingChart, ring, evalChart, projectionChart, progressRing } from './visuals.js';
@@ -93,6 +93,10 @@ async function rescheduleAll() {
       const at = s.quitAt + m.min * 60000;
       if (at > now + 5000 && at < now + 400 * 86400000) list.push({ id: 1000 + i, at, title: `${m.icon} ${m.title}`, body: m.text });
     });
+    HEALTH.forEach((h, i) => {
+      const at = s.quitAt + h.min * 60000;
+      if (!h.quiet && at > now + 5000 && at < now + 400 * 86400000) list.push({ id: 3000 + i, at, title: `🩺 Nueva ficha: ${h.title}`, body: firstSentence(h.body, 110), extra: { health: h.id } });
+    });
     upcomingSlots(now, 7, s.quitAt, s.showFaith).forEach((sl, i) => {
       if (s.reflections[sl.key]) return;
       list.push({ id: 5000 + i, at: sl.at, title: `${kindIcon(sl.kind)} ${sl.title}`, body: sl.verse ? `${sl.verse.ref}: ${firstSentence(sl.body, 90)}` : firstSentence(sl.body), extra: { refl: sl.key } });
@@ -135,6 +139,7 @@ function openReflection(sl) {
 }
 
 function openReflectionById(id) {
+  if (/^h\d+$/.test(id) && !(S.get().healthRead || {})[id]) S.update(st => { st.healthRead = st.healthRead || {}; st.healthRead[id] = true; });
   const e = findRefl(id);
   if (e) openReflection({ ...e, kind: e.kind || (FE.includes(e) ? 'fe' : 'mente'), verse: e.v ? VERSES_BY_KEY(e.v) : null });
 }
@@ -159,6 +164,12 @@ function checkProgress() {
     if (hitos.length > 3) celebrationQueue.push(summaryOf(hitos, 'hitos de salud y resistencia', '🎉'));
     else hitos.forEach(m => celebrationQueue.push({ icon: m.icon, title: m.title, text: m.text, xp: m.xp, kind: m.kind, src: m.src }));
   }
+  const fichas = reached(E.elapsedMs(s, now)).filter(h => !h.quiet && !(s.healthAnn || {})[h.id]).sort((a, b) => a.min - b.min);
+  if (fichas.length) {
+    S.update(st => { st.healthAnn = st.healthAnn || {}; fichas.forEach(h => { st.healthAnn[h.id] = true; }); });
+    if (fichas.length > 3) celebrationQueue.push({ icon: '🩺', title: `${fichas.length} fichas de salud nuevas`, text: 'Mira Progreso › Cuerpo: tienen la etiqueta «Nueva».', kind: 'ficha', xp: 0, openTab: true });
+    else fichas.forEach(h => celebrationQueue.push({ icon: h.icon, title: h.title, text: firstSentence(h.body, 140), kind: 'ficha', xp: 0, openId: h.id }));
+  }
   const logros = E.newlyEarned(S.get(), now);
   if (logros.length) {
     S.update(st => { logros.forEach(a => { st.earned[a.id] = now; }); });
@@ -176,17 +187,20 @@ function showCelebration() {
   const c = celebrationQueue.shift();
   if (!c) return;
   confetti(); vibrate([80, 60, 120]);
-  const kinds = { health: 'Hito de salud', psych: 'Hito mental', grit: 'Hito de resistencia', logro: 'Logro desbloqueado' };
+  const kinds = { ficha: 'Nueva ficha de tu cuerpo', health: 'Hito de salud', psych: 'Hito mental', grit: 'Hito de resistencia', logro: 'Logro desbloqueado' };
   openOverlay(`<div class="modal-card">
     <div class="muted">${kinds[c.kind] || ''}</div>
     <div class="big-i">${c.icon}</div>
     <h3 style="font-size:24px">${esc(c.title)}</h3>
-    <div class="xp">+${c.xp} XP</div>
+    ${c.xp ? `<div class="xp">+${c.xp} XP</div>` : ''}
     <p>${esc(c.text)}</p>
     ${c.src ? `<p class="muted small">Fuente: ${esc(c.src)}</p>` : ''}
-    <button class="btn" id="cel-ok" style="margin-top:14px">${celebrationQueue.length ? `Siguiente (${celebrationQueue.length} más)` : '¡Genial!'}</button>
+    ${c.openId || c.openTab ? '<button class="btn good" id="cel-read" style="margin-top:14px">' + (c.openId ? 'Leer ficha' : 'Ver fichas') + '</button>' : ''}
+    <button class="btn ${c.openId || c.openTab ? 'ghost' : ''}" id="cel-ok" style="margin-top:10px">${celebrationQueue.length ? `Siguiente (${celebrationQueue.length} más)` : '¡Genial!'}</button>
   </div>`);
   document.getElementById('cel-ok').onclick = () => { closeOverlay(); if (celebrationQueue.length) showCelebration(); else render(); };
+  const rd = document.getElementById('cel-read');
+  if (rd) rd.onclick = () => { closeOverlay(); celebrationQueue.length = 0; if (c.openId) { tab = 'progreso'; sub.progreso = 'cuerpo'; render(); openReflectionById(c.openId); } else { tab = 'progreso'; sub.progreso = 'cuerpo'; render(); } };
 }
 
 
@@ -545,9 +559,10 @@ function retroCols(lost, gained, labels) {
 
 function bodyHealthHtml(ms) {
   const got = reached(ms), nx = upcoming(ms);
-  const row = h => `<button class="quest" data-health="${h.id}"><span class="chk" style="border:0">${h.icon}</span><span class="t"><b>${esc(h.title)}</b><span class="muted small" style="display:block">${AREAS[h.area].icon} ${AREAS[h.area].label}</span></span></button>`;
+  const row = h => `<button class="quest" data-health="${h.id}"><span class="chk" style="border:0">${h.icon}</span><span class="t"><b>${esc(h.title)}</b>${(S.get().healthRead || {})[h.id] ? '' : ' <span class="new-b">Nueva</span>'}<span class="muted small" style="display:block">${AREAS[h.area].icon} ${AREAS[h.area].label}</span></span></button>`;
   return `<h2>Tu cuerpo, por áreas</h2>
     <section class="card">
+      ${got.filter(h => !(S.get().healthRead || {})[h.id] && !h.quiet).length ? `<div class="small" style="margin-bottom:8px"><span class="new-b">${got.filter(h => !(S.get().healthRead || {})[h.id] && !h.quiet).length} nuevas</span> sin leer</div>` : ''}
       ${nx ? `<div class="muted small" style="margin-bottom:8px">Lo próximo: ${nx.icon} <b>${esc(nx.title)}</b> · en ${E.formatDuration(nx.min * 60000 - ms, true)}</div>` : ''}
       ${got.length ? got.map(row).join('') : '<p class="muted">Todavía no ha pasado el tiempo de la primera, pero tu cuerpo ya está trabajando. Vuelve en unos días.</p>'}
       <p class="muted small" style="margin-top:8px">Toca una para leer el detalle y su fuente. Los tiempos son orientativos: cada cuerpo va a su ritmo.</p>
@@ -1082,6 +1097,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ch
   checkProgress();
   if (S.get().quitAt && isNative()) rescheduleAll();
   onNotificationTap(extra => {
+    if (extra && extra.health) { closeSos(); showOb = false; tab = 'progreso'; sub.progreso = 'cuerpo'; render(); openReflectionById(extra.health); return; }
     if (extra && extra.refl) { closeSos(); showOb = false; tab = 'hoy'; render(); const sl = findSlotByKey(extra.refl); if (sl) openReflection(sl); }
   });
   updateInfo = await checkUpdate(buildInfo);
