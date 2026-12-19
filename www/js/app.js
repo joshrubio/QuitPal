@@ -7,6 +7,7 @@ import { cravingChart, ring, evalChart, projectionChart, progressRing } from './
 import { demoState, DEMO_DAYS } from './demo.js';
 import { wrappedSlides, phraseDeck } from './wrapped.js';
 import { mountAvatar, stageName } from './avatar.js';
+import { TREATS, TREAT_ICONS, walletLog } from './wallet.js';
 import { isNative, loadBuild, askNotifPermission, scheduleNotifications, onNotificationTap, checkUpdate } from './native.js';
 import { FE, MENTE, EVIDENCE, EXTRA_BY_ID, slotsForDate, upcomingSlots } from './reflections.js';
 import { VERSES } from './verses.js';
@@ -453,9 +454,11 @@ function viewDinero() {
   const m = n => `${n.toFixed(n < 100 ? 2 : 0)} ${cur}`;
   const horizons = [['1 semana', 7], ['1 mes', 30], ['3 meses', 91], ['6 meses', 182], ['1 año', 365], ['5 años', 1825], ['10 años', 3650]];
   const dt = new Date(now + 86400000 * 30);
-  const tabs = seg('dinero', [['resumen', 'Resumen'], ['metas', 'Metas', plan.length || undefined], ['cuentas', 'Cuentas'], ['tiempo', 'Tiempo'], ['retro', 'Retrospectiva']], sub.dinero);
+  const tabs = seg('dinero', [['cartera', 'Cartera'], ['resumen', 'Resumen'], ['metas', 'Metas', plan.length || undefined], ['cuentas', 'Cuentas'], ['tiempo', 'Tiempo'], ['retro', 'Retrospectiva']], sub.dinero);
   let body = '';
-  if (sub.dinero === 'resumen') {
+  if (sub.dinero === 'cartera') {
+    body = carteraHtml(s, now, m);
+  } else if (sub.dinero === 'resumen') {
     body = `<section class="card hero">
         <div class="muted">Disponible para gastar</div>
         <div class="clock bignum" style="margin:6px 0"><div class="u"><b id="bal-live" style="font-size:46px;color:var(--lime)">${m(bal)}</b></div></div>
@@ -607,6 +610,38 @@ function bodyHealthHtml(ms) {
     </section>`;
 }
 
+function carteraHtml(s, now, m) {
+  const bal = E.balance(s, now), tm = E.timeBalance(s, now), F = E.formatLife, cur = esc(s.profile.currency);
+  const log = walletLog(s), cats = INVEST_CATS.filter(c => !c.faith || s.showFaith);
+  const when = x => new Date(x).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  const row = x => {
+    const what = x.kind === 'goal' ? `meta comprada · ${m(x.money)}` : x.kind === 'treat' ? `premio · ${m(x.money)}` : `tiempo reinvertido · ${F(x.min)}`;
+    const undo = x.kind === 'treat' ? `<button class="btn small ghost" data-wundo="${x.id}">Deshacer</button>` : x.kind === 'time' ? `<button class="btn small ghost" data-invundo="${x.id}">Deshacer</button>` : '';
+    return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><span style="font-size:22px">${x.icon}</span><span class="grow">${esc(x.title)}<div class="muted small">${what} · ${when(x.t)}</div></span>${undo}</div>`;
+  };
+  return `<div class="grid2" style="margin-bottom:10px">
+      <section class="card hero" style="margin:0"><div class="muted small">Dinero</div><div style="font-size:28px;font-weight:900;color:var(--lime);margin:4px 0">${m(bal)}</div><div class="muted small">disponible</div></section>
+      <section class="card hero" style="margin:0"><div class="muted small">Tiempo</div><div style="font-size:28px;font-weight:900;color:var(--lime);margin:4px 0">${F(tm)}</div><div class="muted small">por reinvertir</div></section>
+    </div>
+    <p class="muted small" style="margin:0 4px 10px">Esto es lo que has ganado sin fumar. Gástalo en algo que te haga bien: lo que elijas queda guardado y aparece en tu SOS, para recordarte lo que ya tienes.</p>
+    <h2>Gastar dinero</h2>
+    <section class="card">
+      <div class="pills" style="flex-wrap:wrap">${TREATS.map((t, i) => `<button class="pill" data-treat="${i}">${t.icon} ${t.name}</button>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><select id="w-icon" style="width:72px">${TREAT_ICONS.map(i => `<option>${i}</option>`).join('')}</select><input id="w-name" placeholder="¿En qué lo gastas?" maxlength="40"></div>
+      <div class="row" style="margin-top:8px"><input id="w-amt" type="number" min="1" step="1" placeholder="Importe ${cur}"><button class="btn small" id="w-spend">Gastar</button></div>
+      <p class="muted small" style="margin:8px 0 0">Para algo grande, usa <b>Metas</b>: te dice cuándo podrás permitírtelo.</p>
+    </section>
+    <h2>Gastar tiempo</h2>
+    <section class="card">
+      <p class="muted small" style="margin:0 0 8px">Tienes <b>${F(tm)}</b> sin estrenar. ¿Cuánto vas a dedicar, y a qué?</p>
+      <div class="pills">${[10, 30, 60, 120].map(x => `<button class="pill ${invMin === x ? 'on' : ''}" data-invm="${x}">${x >= 60 ? x / 60 + ' h' : x + ' min'}</button>`).join('')}</div>
+      <input id="w-tname" placeholder="Opcional: en qué (ej.: paseo con mi hija)" maxlength="40" style="margin-top:10px">
+      <div class="grid2" style="margin-top:10px">${cats.map(c => `<button class="btn ghost" data-winv="${c.k}" style="display:block;text-align:center;padding:12px 8px;height:auto"><span style="display:block;font-size:24px">${c.icon}</span><b style="font-size:13px">${c.label}</b></button>`).join('')}</div>
+    </section>
+    <h2>Lo que te has dado</h2>
+    <section class="card">${log.length ? log.slice(0, 30).map(row).join('') : '<p class="muted">Aún no has gastado nada. Cuando lo hagas, aquí verás tu historial, y tu SOS lo recordará.</p>'}</section>`;
+}
+
 function tiempoHtml(s, now) {
   const t = E.timeStats(s, now), p = s.profile, F = E.formatLife;
   const max = Math.max(t.pastMin, t.freedMin, t.investMin, 1);
@@ -740,6 +775,26 @@ const bindView = {
     document.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
       const min = invMin;
       S.update(st => { st.timeInvest.push({ t: Date.now(), cat: b.dataset.inv, min }); });
+      addEventXp(Math.max(2, Math.round(min / 5)), 'tiempo invertido'); checkProgress(); keepScroll();
+    });
+    document.querySelectorAll('[data-treat]').forEach(b => b.onclick = () => {
+      const t = TREATS[+b.dataset.treat];
+      $('w-name').value = t.name; $('w-amt').value = t.price; $('w-icon').value = t.icon;
+      document.querySelectorAll('[data-treat]').forEach(x => x.classList.toggle('on', x === b));
+    });
+    on('w-spend', () => {
+      const name = $('w-name').value.trim(), amount = +$('w-amt').value, st0 = S.get();
+      if (!name || !(amount > 0)) { toast('Pon en qué y cuánto'); return; }
+      if (amount > E.balance(st0, Date.now()) + 1e-9) { toast('No te llega: te faltan ' + (amount - E.balance(st0, Date.now())).toFixed(2) + ' ' + st0.profile.currency); return; }
+      S.update(st => { st.wallet.push({ id: 'w' + Date.now(), t: Date.now(), name, icon: $('w-icon').value, amount }); });
+      addEventXp(5, 'premio'); confetti(); toast('Disfrútalo: te lo has ganado'); checkProgress(); render();
+    });
+    document.querySelectorAll('[data-wundo]').forEach(b => b.onclick = () => { S.update(st => { st.wallet = st.wallet.filter(w => w.id !== b.dataset.wundo); }); render(); });
+    document.querySelectorAll('[data-winv]').forEach(b => b.onclick = () => {
+      const min = invMin, st0 = S.get();
+      if (min > E.timeBalance(st0, Date.now()) + 1e-9) { toast('Todavía no tienes tanto tiempo sin estrenar'); return; }
+      const name = $('w-tname').value.trim();
+      S.update(st => { st.timeInvest.push({ t: Date.now(), cat: b.dataset.winv, min, ...(name ? { name } : {}) }); });
       addEventXp(Math.max(2, Math.round(min / 5)), 'tiempo invertido'); checkProgress(); keepScroll();
     });
     document.querySelectorAll('[data-invundo]').forEach(b => b.onclick = () => { S.update(st => { st.timeInvest = st.timeInvest.filter(x => String(x.t) !== b.dataset.invundo); }); keepScroll(); });

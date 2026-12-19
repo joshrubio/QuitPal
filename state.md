@@ -76,3 +76,7 @@ Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), 
 ## Cadencia de contenido (hecho)
 - 3 reflexiones/dia los primeros 21 dias, 2 hasta el dia 42, 1 despues (reflections.js: slotCount, slotTypes).
 - Tras una recaida el plan vuelve a empezar (dia 0) con contenido de regreso (RETURN_FAITH/RETURN_PLAIN) y continua sin repetir lo ya visto.
+
+## Animaciones y cartera (hecho)
+- www/js/avatar-fx.js: particulas de pixeles por semana (humo, vapor, destellos, confeti...) en un canvas sobre el sprite + respiracion CSS. Se desactiva con prefers-reduced-motion. Para ajustar posiciones: tabla FX (x,y en % del sprite).
+- Cartera (Dinero > Cartera, www/js/wallet.js): dinero disponible (ahorro - metas - premios) y tiempo sin estrenar (recuperado - reinvertido). Gastar crea premios (state.wallet) o tiempo (timeInvest con name). El SOS tiene la diapositiva "Lo que te has dado" (metas, premios y tiempo).

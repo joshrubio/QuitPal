@@ -28,6 +28,7 @@ export function defaultState() {
     showFaith: true,     // mostrar contenido de fe
     retro: false,        // ya abrió la retrospectiva
     goals: [],           // metas de compra: { id, name, price, icon, boughtAt? }
+    wallet: [],          // premios pagados con dinero ahorrado: { id, t, name, icon, amount }
     evals: {},           // 'YYYY-MM-DD': { breath, sleep, energy, taste, t }
     breaths: 0,
     notif: false,

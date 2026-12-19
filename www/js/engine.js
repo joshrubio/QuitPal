@@ -189,7 +189,11 @@ export function domainScores(state, now) {
 export function dailySaving(p) { return (p.cigsPerDay / p.packSize) * p.packPrice; }
 
 export function spentTotal(state) {
-  return state.goals.filter(g => g.boughtAt).reduce((a, g) => a + g.price, 0);
+  return state.goals.filter(g => g.boughtAt).reduce((a, g) => a + g.price, 0) + treatsSpent(state);
+}
+
+export function treatsSpent(state) {
+  return (state.wallet || []).reduce((a, w) => a + w.amount, 0);
 }
 
 /** Dinero disponible: todo lo ahorrado menos lo gastado en metas compradas. */
@@ -276,6 +280,12 @@ export function timeStats(state, now) {
   return { pastMin, freedMin, investMin, investCats: Object.keys(byCat).length, dailyMin: p.cigsPerDay * SMOKE_MIN_PER_CIG, byCat };
 }
 
+/** Tiempo recuperado que aún no se ha reinvertido (minutos). */
+export function timeBalance(state, now) {
+  const t = timeStats(state, now);
+  return Math.max(0, t.freedMin - t.investMin);
+}
+
 export function yearComparison(profile) {
   return costOf(365 * DAY, profile);
 }
@@ -345,6 +355,7 @@ export function stats(state, now) {
     mainUp: main.every(d => d >= 1),
     goalsCreated: state.goals.length,
     goalsBought: state.goals.filter(g => g.boughtAt).length,
+    treats: (state.wallet || []).length,
     currentMin: cur / MIN,
     bestPrevMin: best / MIN,
   };

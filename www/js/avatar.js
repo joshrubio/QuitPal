@@ -1,4 +1,5 @@
 import { AVAILABLE } from './avatar-index.js';
+import { startFx, FW, FH } from './avatar-fx.js';
 
 /* Una etapa por semana durante el primer año (0 = día 0 ... 52 = día 365). */
 export const weekFor = days => Math.max(0, Math.min(52, Math.floor(days / 7)));
@@ -27,9 +28,13 @@ export function mountAvatar(el, days) {
   img.alt = 'Tu personaje';
   img.draggable = false;
   img.onload = () => {
-    el.querySelectorAll('img.avatar-img').forEach(o => { o.classList.add('out'); setTimeout(() => o.remove(), 400); });
+    el.querySelectorAll('img.avatar-img, canvas.avatar-fx').forEach(o => { o.classList.add('out'); setTimeout(() => o.remove(), 400); });
     el.appendChild(img);
-    requestAnimationFrame(() => img.classList.add('in'));
+    const fx = document.createElement('canvas');
+    fx.className = 'avatar-fx'; fx.width = FW; fx.height = FH;
+    el.appendChild(fx);
+    requestAnimationFrame(() => { img.classList.add('in'); fx.classList.add('in'); });
+    startFx(fx, w);
   };
   img.src = src;
   return true;

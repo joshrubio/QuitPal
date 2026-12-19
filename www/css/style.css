@@ -328,5 +328,10 @@ nav button.on i { filter: none; }
 .ringbox .char-box.sprite { background: #a5ecca; }
 .ob-char.sprite { background: #a5ecca; }
 .avatar-img { position: absolute; left: 50%; bottom: 3%; height: 90%; width: auto; transform: translateX(-50%) scale(.96); image-rendering: pixelated; opacity: 0; transition: opacity .4s, transform .4s; pointer-events: none; }
-.avatar-img.in { opacity: 1; transform: translateX(-50%) scale(1); }
+.avatar-img.in { opacity: 1; transform: translateX(-50%) scale(1); animation: breathe 3.8s ease-in-out .5s infinite; transform-origin: 50% 100%; }
+.avatar-fx { position: absolute; left: 50%; bottom: 3%; height: 90%; aspect-ratio: 223 / 320; width: auto; transform: translateX(-50%); image-rendering: pixelated; opacity: 0; transition: opacity .4s; pointer-events: none; }
+.avatar-fx.in { opacity: 1; animation: breathe 3.8s ease-in-out .5s infinite; transform-origin: 50% 100%; }
+.avatar-fx.out { opacity: 0; }
+@keyframes breathe { 0%, 100% { transform: translateX(-50%) scale(1, 1); } 50% { transform: translateX(-50%) scale(1.008, 1.016); } }
+@media (prefers-reduced-motion: reduce) { .avatar-img.in, .avatar-fx.in { animation: none; } }
 .avatar-img.out { opacity: 0; }

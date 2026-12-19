@@ -205,6 +205,8 @@ export const ACHIEVEMENTS = [
   // Metas de compra
   { id: 'g1',    cat: 'Metas', icon: '🎯', xp: 20,  title: 'Con ilusión',         hint: 'Añade una meta de compra',                test: s => s.goalsCreated >= 1 },
   { id: 'g2',    cat: 'Metas', icon: '🛍️', xp: 200, title: 'Premio merecido',     hint: 'Compra una meta con tu dinero ahorrado',  test: s => s.goalsBought >= 1 },
+  { id: 'g4',    cat: 'Metas', icon: '☕', xp: 40,  title: 'Me lo merezco',       hint: 'Date tu primer premio desde la cartera',   test: s => s.treats >= 1 },
+  { id: 'g5',    cat: 'Metas', icon: '🧾', xp: 150, title: 'Cartera en uso',      hint: 'Date 5 premios desde la cartera',          test: s => s.treats >= 5 },
   { id: 'g3',    cat: 'Metas', icon: '🎁', xp: 500, title: 'Coleccionista de metas', hint: 'Compra 3 metas',                      test: s => s.goalsBought >= 3 },
   // Resiliencia
   { id: 'rs1', cat: 'Resiliencia', icon: '🔄', xp: 100, title: 'Levantarse',   hint: 'Reinicia tras una recaída y llega a las 24 h', test: s => s.attempts >= 1 && s.currentMin >= 1440 },

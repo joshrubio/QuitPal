@@ -6,6 +6,7 @@ import { MENTE, FE } from './reflections.js';
 import { VERSES } from './verses.js';
 import { reached, upcoming, AREAS } from './health.js';
 import { identityOfDay } from './identity.js';
+import { walletLog } from './wallet.js';
 
 const plural = (n, a, b) => (n === 1 ? a : b);
 const fmtMoney = (n, cur) => `${n.toFixed(n < 100 ? 2 : 0)} ${cur}`;
@@ -217,6 +218,17 @@ export function wrappedSlides(s, now, deck = phraseDeck(s, now)) {
       items: [['🚬', `~${E.SMOKE_MIN_PER_CIG} min`, 'por cada cigarrillo'], ['🌱', E.formatLife(T.investMin), T.investMin ? 'ya reinvertidas' : 'por reinvertir']],
       text: 'Ese tiempo es tuyo.' + gone,
       phrase: deck.draw('time'),
+    });
+  }
+
+  const wl = walletLog(s);
+  if (wl.length) {
+    const money = wl.reduce((a, x) => a + (x.money || 0), 0), mins = wl.reduce((a, x) => a + (x.min || 0), 0);
+    slides.push({
+      id: 'cartera', theme: 'yellow', kicker: 'Lo que te has dado', big: wl.length, unit: plural(wl.length, 'cosa buena que ya es tuya', 'cosas buenas que ya son tuyas'),
+      items: wl.slice(0, 4).map(x => [x.icon, x.title, x.kind === 'time' ? E.formatLife(x.min) : fmtMoney(x.money, cur)]),
+      text: 'Con ' + [money > 0 ? fmtMoney(money, cur) : '', mins > 0 ? E.formatLife(mins) : ''].filter(Boolean).join(' y ') + ' que antes se iban en humo. Esto es lo que tienes a cambio.',
+      phrase: deck.draw('any'),
     });
   }
 
