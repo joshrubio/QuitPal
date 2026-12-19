@@ -17,6 +17,7 @@ export const AREAS = {
   riesgo: { icon: '🛡️', label: 'Riesgo de enfermedades' },
   vida: { icon: '🌟', label: 'Actividades y vida diaria' },
   social: { icon: '🤝', label: 'Vida social' },
+  sueno: { icon: '😴', label: 'Sueño' },
 };
 
 export const HEALTH = [
@@ -290,6 +291,36 @@ export const HEALTH = [
     body: 'La OMS recomienda para adultos al menos 150 minutos semanales de actividad aeróbica moderada y 2 días de fuerza. Si vienes del sofá, empieza por la mitad y sube un 10 % cada semana. El objetivo de las primeras semanas no es el rendimiento sino crear el hábito: tu cuerpo ya está recibiendo más oxígeno y tienes más energía, y eso hace que moverse cueste menos cada semana que pasa.',
     practice: 'Elige 3 días fijos y una hora de esta semana. Anótalos en el calendario como una cita.',
     src: 'OMS: actividad física', url: 'https://www.who.int/news-room/fact-sheets/detail/physical-activity' },
+  { id: 'h55', area: 'sueno', min: 1 * D, icon: '🌙', ev: 'moderada',
+    title: 'Primeras noches: más despertares y por qué',
+    body: 'En un estudio de laboratorio con fumadores, la abstinencia trajo más despertares y más tiempo despierto que cuando fumaban. Se estima que entre el 20 y el 40 % de quienes lo dejan tiene insomnio al principio. Es el cerebro reajustándose sin su estimulante, y no significa que tu sueño vaya a quedar peor para siempre: el pico suele estar en los primeros días y mejora en las semanas siguientes. En ese estudio, quienes luego recayeron tenían menos sueño REM y tardaban más en entrar en él, así que dormir bien también protege.',
+    practice: 'Esta noche: pantalla fuera 1 hora antes, habitación fresca y oscura, sin cafeína desde las 15:00. Si te despiertas, no mires el reloj.',
+    src: 'Sleep changes in smokers before, during and 3 months after nicotine withdrawal', url: 'https://pubmed.ncbi.nlm.nih.gov/24797355/' },
+  { id: 'h56', area: 'sueno', min: 90 * D, icon: '🛏️', ev: 'limitada',
+    title: 'Sueño a largo plazo: se normaliza',
+    body: 'Una revisión de estudios sobre dejar de fumar indica que los cambios en la estructura del sueño parecen reversibles tras dejarlo, y que a largo plazo se acorta el tiempo que tardas en dormirte. La misma revisión señala que algunas medidas relacionadas con la respiración durante el sueño pueden persistir después de dejarlo. El seguimiento más largo que encontré con registro del sueño fue de 3 meses, así que más allá de eso falta evidencia directa. El mensaje práctico es que, pasada la fase de abstinencia, el sueño no debería empeorar por haberlo dejado.',
+    practice: 'Anota cuánto tardas en dormirte esta semana y repite la medición dentro de un mes. Es el dato que más suele mejorar.',
+    src: 'Revisión sobre tabaco y sueño (PMC)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10509708/' },
+  { id: 'h57', area: 'sueno', min: 90 * D, icon: '😪', ev: 'moderada',
+    title: 'Ronquidos y apnea: el riesgo extra desaparece en exfumadores',
+    body: 'En una cohorte de Wisconsin, los fumadores actuales tenían el doble de probabilidad de roncar y más de 4 veces más probabilidad de apnea del sueño moderada o peor que quienes nunca fumaron. Los exfumadores no mostraban ese riesgo aumentado. Otras revisiones indican que el efecto del tabaco sobre la apnea puede ser a corto plazo, aunque el efecto exacto de dejarlo se ha estudiado poco. Si roncas mucho o te despiertas cansado, pide una valoración.',
+    practice: 'Pregunta a quien duerme contigo si roncas menos que antes: es un buen termómetro y no cuesta nada.',
+    src: 'Wetter et al., 1994 (Wisconsin Sleep Cohort)', url: 'https://pubmed.ncbi.nlm.nih.gov/7944843/' },
+  { id: 'h58', area: 'sueno', min: 3 * D, icon: '🧘', ev: 'limitada',
+    title: 'Si duermes mal, se puede tratar sin volver al tabaco',
+    body: 'Dormir mal durante la abstinencia es uno de los motivos que citan quienes recaen, y los estudios muestran que los problemas de sueño antes y durante la abstinencia predicen más fracasos al dejarlo. Un ensayo piloto con 19 fumadores con insomnio probó la terapia cognitivo-conductual para el insomnio (8 sesiones): mejoró el sueño, aunque con tan pocos participantes no se pudo ver efecto sobre la abstinencia. Es una pista, no una prueba, y es un tratamiento seguro que puedes pedir a tu médico.',
+    practice: 'Si llevas más de 2 semanas durmiendo mal, pide a tu médico que te derive a terapia para el insomnio. No uses tabaco para dormir.',
+    src: 'Ensayo piloto CBT-I y dejar de fumar · estudio cualitativo 2024', url: 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11078348/' },
+  { id: 'h59', area: 'metabolismo', min: 35 * D, icon: '🔋', ev: 'limitada',
+    title: 'La fatiga de dejarlo: más fuerte hacia las 6 semanas y luego baja',
+    body: 'Se llama «fatiga de dejar de fumar» al agotamiento de los recursos para seguir sin fumar. Un estudio de 2025 halló que quienes tenían más fatiga tenían unas 1,6 veces más probabilidad de recaer que quienes tenían poca. Fuentes divulgativas sitúan el pico hacia las 6 semanas, con descenso después, aunque este plazo exacto no está bien medido. Que aparezca no es fracaso: es una fase que se puede planificar, con más descanso, más apoyo y menos exigencias.',
+    practice: 'Marca en el calendario la semana 6. Ese día y esa semana, planea algo agradable y pide a alguien que te acompañe.',
+    src: 'Encuesta sobre fatiga de dejar de fumar (2025) · Does Cessation Fatigue Predict Smoking-Cessation Milestones?' },
+  { id: 'h60', area: 'metabolismo', min: 60 * D, icon: '⚖️', ev: 'limitada',
+    title: 'Calidad de vida: dejarlo y moverte suma más',
+    body: 'Un estudio de una gran cohorte de mujeres no halló mejora en la calidad de vida relacionada con la salud solo por dejar de fumar, tras una media de 21 años fumando. Otro, que combinaba dejar de fumar con ejercicio aeróbico, sí vio beneficios en calidad de vida. Es una lectura honesta: dejarlo es la base, pero la energía y el bienestar crecen más si lo acompañas de movimiento, sueño y apoyo.',
+    practice: 'Elige hoy una sola actividad que te dé energía de verdad (caminar, nadar, bailar) y fija 3 días a la semana.',
+    src: 'Estudios de calidad de vida en exfumadores (PMC)' },
 ];
 
 /** «Qué pasa por dentro»: explicación del mecanismo de cada ficha. */
@@ -346,6 +377,12 @@ const WHY = {
   h52: 'El ejercicio libera dopamina y distrae al cerebro durante el pico de un antojo, que dura pocos minutos. Esos minutos de actividad bastan para que el pico pase sin cigarro.',
   h53: 'Los tendones tienen poca sangre y se curan despacio. El tabaco reduce aún más el riego y el oxígeno, así que se curan más lento y peor. Con más riego se acelera la reparación.',
   h54: 'El cuerpo se adapta al ejercicio con aumentos graduales: las células musculares y los tendones necesitan tiempo para reforzarse. Subir poco a poco evita la lesión y mantiene el hábito.',
+  h55: 'La nicotina es un estimulante de vida corta: durante la noche el nivel baja y el cerebro se despierta con síntomas de abstinencia. Sin nicotina, hace falta unas semanas para que el sueño se reorganice solo.',
+  h56: 'Sin el estímulo de la nicotina, el cerebro vuelve a regular solo la transición entre vigilia y sueño y se acorta el tiempo hasta dormirse.',
+  h57: 'El humo irrita y inflama las vías altas, lo que favorece que se estrechen y colapsen durante el sueño. Al dejarlo, baja esa inflamación y se estrechan menos.',
+  h58: 'Dormir mal reduce el autocontrol y aumenta la irritabilidad, que son justo lo que protege de recaer. Tratar el sueño con terapia actúa sobre la causa y no sobre el síntoma.',
+  h59: 'Mantener el esfuerzo de no fumar consume recursos mentales (autocontrol, atención). Cuando se acumulan y no se reponen, aparece cansancio psicológico.',
+  h60: 'El bienestar depende de varios sistemas a la vez: respiración, sueño, ánimo y actividad. Mejorar uno ayuda, pero la suma de varios es la que cambia cómo te sientes cada día.',
   h34: 'El tabaco reduce el riego de la encía y debilita la defensa frente a las bacterias, lo que favorece la pérdida de hueso y el fallo de los tratamientos. Dejarlo mejora la cicatrización y la respuesta a la limpieza profunda.',
 };
 for (const h of HEALTH) if (WHY[h.id]) h.why = WHY[h.id];
