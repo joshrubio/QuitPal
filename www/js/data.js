@@ -17,7 +17,7 @@ export const MILESTONES = [
   { id: 'm1080', min: 18 * H,    kind: 'grit',   icon: '🌙', xp: 30,   title: 'Casi un día', text: 'Pasar la primera noche es un hito enorme. Duerme sabiendo que ya ganaste el día uno.' },
   { id: 'd1',    min: D,         kind: 'health', icon: '🏁', xp: 100,  title: 'Día 1 completo', text: 'Tu riesgo de infarto ya empieza a bajar. Un día entero sin fumar: esto es el 80 % del camino mental.', src: 'ACS' },
   { id: 'm2160', min: 36 * H,    kind: 'grit',   icon: '⚡', xp: 40,   title: 'Día y medio', text: 'El cuerpo está en plena limpieza. Si estás irritable o dormido a ratos, es la señal de que funciona.' },
-  { id: 'd2',    min: 2 * D,     kind: 'health', icon: '👃', xp: 120,  title: 'Nicotina fuera', text: 'La nicotina y sus restos casi han salido. Olfato y gusto empiezan a mejorar y los nervios a regenerarse.', src: 'ACS · CDC' },
+  { id: 'd2',    min: 2 * D,     kind: 'health', icon: '👃', xp: 120,  title: 'Nicotina fuera', text: 'La nicotina y sus restos casi han salido. Olfato y gusto empiezan a mejorar (vas a notar olores y sabores que habías olvidado) y los nervios a regenerarse. Tu ropa y tus manos empiezan a dejar de oler a tabaco.', src: 'ACS · CDC' },
   { id: 'm3600', min: 60 * H,    kind: 'grit',   icon: '⛰️', xp: 60,   title: 'La cima del pico', text: 'Los días 2–3 suelen ser el pico de la abstinencia física. Estás en la cima: desde aquí solo se baja.' },
   { id: 'd3',    min: 3 * D,     kind: 'health', icon: '🌬️', xp: 200,  title: 'Bronquios relajados', text: 'La nicotina ya no está en tu cuerpo. Los bronquios se relajan y respiras con más facilidad. El pico físico queda atrás.', src: 'ACS · OMS' },
   { id: 'd4',    min: 4 * D,     kind: 'grit',   icon: '🧗', xp: 60,   title: 'Día 4', text: 'Desde aquí cada día es más ligero que el anterior. Sigue con el agua, el movimiento y los pequeños rituales nuevos.' },
@@ -25,21 +25,30 @@ export const MILESTONES = [
   { id: 'd6',    min: 6 * D,     kind: 'grit',   icon: '🔓', xp: 80,   title: 'Día 6', text: 'Mañana cierras la semana más dura. Ojo con la confianza: ahí empieza la trampa del «solo uno».' },
   { id: 'd7',    min: 7 * D,     kind: 'health', icon: '🏆', xp: 300,  title: 'Semana 1 superada', text: 'Pasaste la semana más difícil. Las ganas son menos frecuentes y más cortas. Empieza la zona de caída (días 8–21): XP doble y atención extra.', src: 'Patrón típico de abstinencia' },
   { id: 'd10',   min: 10 * D,    kind: 'grit',   icon: '🎯', xp: 120,  title: 'Día 10', text: 'Aquí aparece el pensamiento «ya lo controlo, solo uno». Es el mismo cebo de siempre. No muerdas.' },
-  { id: 'd14',   min: 14 * D,    kind: 'health', icon: '🫀', xp: 350,  title: 'Dos semanas', text: 'La circulación empieza a mejorar y la función pulmonar puede subir hasta un 30 % en los próximos meses.', src: 'ACS' },
+  { id: 'd14',   min: 14 * D,    kind: 'health', icon: '🫀', xp: 350,  title: 'Dos semanas', text: 'La circulación empieza a mejorar: sin el golpe de cada cigarrillo, los vasos de la piel y las extremidades se relajan (manos y pies menos fríos, mejor color) y la función pulmonar puede subir hasta un 30 % en los próximos meses.', src: 'ACS · estudios de flujo cutáneo' },
   { id: 'd21',   min: 21 * D,    kind: 'health', icon: '🧠', xp: 500,  title: 'Fin del deseo físico (aprox.)', text: 'Entre 3 y 4 semanas los receptores de nicotina del cerebro han vuelto en gran parte a la normalidad. La dependencia física terminó. Lo que queda son hábitos y pensamientos, y eso se desmonta.', src: 'Estudios de neuroimagen · patrón típico' },
-  { id: 'd30',   min: 30 * D,    kind: 'health', icon: '🌱', xp: 600,  title: 'Un mes', text: 'Los cilios de tus bronquios (que barren el moco) se van recuperando: menos tos y menos congestión en los próximos meses.', src: 'ACS' },
+  { id: 'd30',   min: 30 * D,    kind: 'health', icon: '🌱', xp: 600,  title: 'Un mes', text: 'Los cilios de tus bronquios (que barren el moco) se van recuperando. Ojo: al principio puedes toser más, porque empiezas a sacar moco acumulado; después baja. Si la tos dura más de 3 semanas o aparece sangre, consúltalo.', src: 'ACS · NHS' },
+  { id: 'd9',    min: 9 * D,     kind: 'health', icon: '🧺', xp: 250,  title: 'Sin olor a tabaco', text: 'Ropa, pelo y manos dejan de cargarse de humo, y tu olfato ya es capaz de notarlo. El aliento también mejora: la boca vuelve a producir saliva con normalidad.', src: 'ACS · guías de salud bucodental' },
+  { id: 'd17',   min: 17 * D,    kind: 'health', icon: '🩺', xp: 450,  title: 'Insulina más receptiva', text: 'En estudios con fumadores jóvenes, la sensibilidad a la insulina mejora a las 1–2 semanas de dejarlo, aunque puede ser parcial. Si tienes diabetes, avisa a tu médico: tus dosis pueden cambiar.', src: 'Revisión sobre insulina y abandono del tabaco' },
+  { id: 'd25',   min: 25 * D,    kind: 'health', icon: '🦷', xp: 550,  title: 'Encías y dientes', text: 'Las encías recuperan riego; puede haber algún sangrado leve al principio (se ve la inflamación que el tabaco ocultaba). Buen momento para una limpieza dental.', src: 'Tomar & Asma, 2000' },
+  { id: 'd40',   min: 40 * D,    kind: 'health', icon: '✨', xp: 620,  title: 'Piel con más luz', text: 'Más oxígeno y más riego en la piel: suele verse más luminosa e hidratada. Las arrugas ya formadas no desaparecen, pero dejan de empeorar a ese ritmo.', src: 'NHS · Smokefree.gov' },
   { id: 'd45',   min: 45 * D,    kind: 'grit',   icon: '🧭', xp: 650,  title: 'Mes y medio', text: 'Los antojos que quedan suelen ser situacionales: café, alcohol, estrés. Ya sabes cómo se apagan, y llevas más de un mes demostrándolo.' },
+  { id: 'd42',   min: 42 * D,    kind: 'health', icon: '🧠', xp: 680,  title: 'Cerebro: menos receptores', text: 'En un estudio pequeño de neuroimagen, los receptores de nicotina del cerebro (aumentados por fumar) bajaron hacia niveles de no fumador entre las 6 y las 12 semanas. Es la base biológica de que las ganas físicas se apaguen.', src: 'Cosgrove et al., 2009' },
   { id: 'd60',   min: 60 * D,    kind: 'health', icon: '🚶', xp: 700,  title: 'Dos meses', text: 'Entre las 2 semanas y los 3 meses la circulación mejora y la función pulmonar puede subir hasta un 30 %. Caminar y subir escaleras suele costar menos.', src: 'ACS' },
   { id: 'd66',   min: 66 * D,    kind: 'psych',  icon: '🧬', xp: 800,  title: 'Fin del deseo psicológico (aprox.)', text: 'Los estudios de formación de hábitos hablan de ~66 días de media (entre 18 y 254) hasta que una conducta nueva es automática. Tu «automático» ya cambió de bando.', src: 'Lally et al., 2009' },
   { id: 'd75',   min: 75 * D,    kind: 'psych',  icon: '🪴', xp: 850,  title: 'Más allá del hábito', text: 'Superaste con holgura los ~66 días de media que tarda una conducta en automatizarse. Quedan situaciones raras (celebraciones, estrés fuerte): ya tienes tu plan para ellas.', src: 'Lally et al., 2009' },
   { id: 'd90',   min: 90 * D,    kind: 'health', icon: '🌳', xp: 900,  title: 'Tres meses', text: 'Circulación y función pulmonar claramente mejores. La mayoría de las situaciones «gatillo» ya no te piden un cigarro.', src: 'ACS' },
+  { id: 'd120',  min: 120 * D,   kind: 'health', icon: '🧈', xp: 1050, title: 'Colesterol «bueno»', text: 'Dejar de fumar sube el colesterol HDL (unos 2–4 mg/dL de media) y mejora el perfil de grasas en sangre. Una analítica te permite verlo.', src: 'Forey et al., 2013' },
   { id: 'm6',    min: 182 * D,   kind: 'health', icon: '🏔️', xp: 1200, title: 'Seis meses', text: 'Menos tos, menos congestión y menos falta de aire. Tu cuerpo gestiona mejor el estrés sin nicotina.', src: 'ACS' },
   { id: 'm9',    min: 274 * D,   kind: 'health', icon: '🌬️', xp: 1400, title: 'Nueve meses', text: 'Entre 1 y 9 meses la tos, la congestión y la fatiga disminuyen, y los cilios de los bronquios recuperan su función normal.', src: 'ACS' },
+  { id: 'd240',  min: 240 * D,   kind: 'health', icon: '💇', xp: 1300, title: 'Pelo y piel, menos daño', text: 'Fumar se asocia a caída del pelo y canas prematuras; dejarlo detiene esa causa de daño, aunque el pelo se renueva despacio y no hay garantía de que rebrote lo perdido.', src: 'Revisión sistemática, 2021' },
   { id: 'y1',    min: 365 * D,   kind: 'health', icon: '👑', xp: 2500, title: 'Un año libre', text: 'El riesgo de enfermedad coronaria baja a aproximadamente la mitad que el de un fumador.', src: 'CDC · AHA' },
   { id: 'y5',    min: 5 * 365 * D,  kind: 'health', icon: '🧠', xp: 4000, title: 'Cinco años', text: 'El riesgo de ictus puede acercarse al de una persona que nunca fumó (2–5 años).', src: 'CDC' },
   { id: 'y10',   min: 10 * 365 * D, kind: 'health', icon: '🌍', xp: 6000, title: 'Diez años', text: 'El riesgo de morir por cáncer de pulmón es aproximadamente la mitad que el de un fumador.', src: 'ACS' },
   { id: 'y15',   min: 15 * 365 * D, kind: 'health', icon: '✨', xp: 8000, title: 'Quince años', text: 'El riesgo de enfermedad coronaria es similar al de alguien que nunca fumó.', src: 'ACS · AHA' },
 ];
+
+MILESTONES.sort((a, b) => a.min - b.min);
 
 // Fases del camino: el riesgo de caer cambia con el tiempo.
 export const PHASES = [
@@ -201,7 +210,25 @@ export const ACHIEVEMENTS = [
   { id: 'rs1', cat: 'Resiliencia', icon: '🔄', xp: 100, title: 'Levantarse',   hint: 'Reinicia tras una recaída y llega a las 24 h', test: s => s.attempts >= 1 && s.currentMin >= 1440 },
   { id: 'rs3', cat: 'Resiliencia', icon: '🧱', xp: 400, title: 'Más allá de la zona de caída', hint: 'Tras una recaída, supera 21 días seguidos', test: s => s.attempts >= 1 && s.currentMin >= 21 * 1440 },
   { id: 'rs4', cat: 'Resiliencia', icon: '🕊️', xp: 900, title: 'Libre otra vez',  hint: 'Tras una recaída, supera 66 días seguidos', test: s => s.attempts >= 1 && s.currentMin >= 66 * 1440 },
+  // Tiempo: cada cigarrillo se llevaba ~10 min. Lo recuperado y lo reinvertido cuentan.
+  { id: 'tf1',  cat: 'Tiempo', icon: '⏳', xp: 100,  title: 'Un día entero recuperado', hint: 'Recupera 24 h de tiempo sin fumar',        test: s => s.freedMin >= 1440 },
+  { id: 'tf7',  cat: 'Tiempo', icon: '🗓️', xp: 300,  title: 'Una semana de vida extra', hint: 'Recupera 7 días de tiempo sin fumar',      test: s => s.freedMin >= 10080 },
+  { id: 'tf30', cat: 'Tiempo', icon: '🌅', xp: 900,  title: 'Un mes de vida extra',     hint: 'Recupera 30 días de tiempo sin fumar',     test: s => s.freedMin >= 43200 },
+  { id: 'ti1',  cat: 'Tiempo', icon: '🌱', xp: 40,   title: 'Primera hora invertida',   hint: 'Invierte 1 h de tu tiempo recuperado',     test: s => s.investMin >= 60 },
+  { id: 'ti3',  cat: 'Tiempo', icon: '🧩', xp: 120,  title: 'Tiempo variado',           hint: 'Invierte tiempo en 3 áreas distintas',     test: s => s.investCats >= 3 },
+  { id: 'ti10', cat: 'Tiempo', icon: '📚', xp: 250,  title: '10 horas invertidas',      hint: 'Invierte 10 h de tu tiempo recuperado',    test: s => s.investMin >= 600 },
+  { id: 'ti50', cat: 'Tiempo', icon: '🏛️', xp: 700,  title: '50 horas invertidas',      hint: 'Invierte 50 h de tu tiempo recuperado',    test: s => s.investMin >= 3000 },
   { id: 'rs2', cat: 'Resiliencia', icon: '📈', xp: 300, title: 'Récord personal', hint: 'Supera tu mejor racha anterior (mín. 1 día)',  test: s => s.bestPrevMin >= 1440 && s.currentMin > s.bestPrevMin },
+];
+
+// En qué se puede invertir el tiempo recuperado. Cada área es una categoría para el contador de tiempo.
+export const INVEST_CATS = [
+  { k: 'move',  icon: '🚶', label: 'Moverme',       hint: 'Caminar, entrenar, bailar' },
+  { k: 'learn', icon: '📖', label: 'Aprender',      hint: 'Leer, estudiar, un idioma' },
+  { k: 'people', icon: '🤝', label: 'Estar con alguien', hint: 'Familia, amigos, llamar' },
+  { k: 'rest',  icon: '😴', label: 'Descansar',     hint: 'Dormir, respirar, parar' },
+  { k: 'create', icon: '🎨', label: 'Crear o cuidar', hint: 'Hobbies, cocinar, casa' },
+  { k: 'pray',  icon: '🕊️', label: 'Orar o meditar', hint: 'Silencio, Biblia, gratitud', faith: true },
 ];
 
 export const LEVEL_NAMES = [

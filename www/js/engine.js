@@ -223,7 +223,7 @@ export function goalPlan(state, now) {
 }
 
 /* ---------- retrospectiva: perdido vs ganado ---------- */
-export const SMOKE_MIN_PER_CIG = 6; // minutos aproximados que lleva fumar un cigarrillo
+export const SMOKE_MIN_PER_CIG = 10; // minutos aproximados que se dedican a cada cigarrillo (pausa incluida), promedio orientativo
 
 export function smokeFreeIntervals(state, now) {
   const iv = state.attempts.map(a => [a.start, a.end]);
@@ -263,6 +263,19 @@ export function periodBreakdown(state, from, to, now) {
   return { from: a, to: b, total, free, smoking, lost: costOf(smoking, state.profile), gained: costOf(free, state.profile), wouldHave: costOf(total, state.profile) };
 }
 
+/** Contador de tiempo: lo que se llevó fumar (antes) frente a lo recuperado y lo reinvertido. Minutos. */
+export function timeStats(state, now) {
+  const p = state.profile;
+  if (!p) return { pastMin: 0, freedMin: 0, investMin: 0, investCats: 0, dailyMin: 0, spentTotalMin: 0, byCat: {} };
+  const hist = smokingHistoryCost(state);
+  const pastMin = hist ? hist.hours * 60 : 0;
+  const freedMin = cigsAvoided(lifetimeMs(state, now), p) * SMOKE_MIN_PER_CIG;
+  const byCat = {};
+  for (const x of state.timeInvest || []) byCat[x.cat] = (byCat[x.cat] || 0) + x.min;
+  const investMin = Object.values(byCat).reduce((a, b) => a + b, 0);
+  return { pastMin, freedMin, investMin, investCats: Object.keys(byCat).length, dailyMin: p.cigsPerDay * SMOKE_MIN_PER_CIG, byCat };
+}
+
 export function yearComparison(profile) {
   return costOf(365 * DAY, profile);
 }
@@ -298,7 +311,9 @@ export function reflectionStats(state, now) {
     reflFe: recs.filter(([, r]) => r.kind === 'fe').length,
     reflMente: recs.filter(([, r]) => r.kind === 'mente').length,
     reflStreak: streak,
-    fortress: menteIds.size / MENTE.length,
+    fortress: [...menteIds].filter(id => MENTE.some(m => m.id === id)).length / MENTE.length,
+    reflSalud: recs.filter(([, r]) => r.kind === 'salud').length,
+    reflVoz: recs.filter(([, r]) => r.kind === 'voz').length,
   };
 }
 
@@ -316,6 +331,9 @@ export function stats(state, now) {
     cigs: state.profile ? cigsAvoided(life, state.profile) : 0,
     money: state.profile ? moneySaved(life, state.profile) : 0,
     lifeMin: state.profile ? lifeRegainedMin(life, state.profile) : 0,
+    freedMin: timeStats(state, now).freedMin,
+    investMin: timeStats(state, now).investMin,
+    investCats: timeStats(state, now).investCats,
     reasons: state.reasons.length,
     breaths: state.breaths,
     attempts: state.attempts.length,

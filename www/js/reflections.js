@@ -1,6 +1,8 @@
 // Reflexiones diarias: fe (con pasaje bíblico) y mente (psicología de la adicción, con nivel de evidencia).
 // Plan: 3 al día durante la primera semana, 2 la segunda, 1 después.
 import { VERSES } from './verses.js';
+import { HEALTH } from './health.js';
+import { VOICES } from './voices.js';
 
 export const EVIDENCE = {
   solida:      'Evidencia sólida',
@@ -136,6 +138,18 @@ export const MENTE = [
   { id: 'm52', ev: 'practica', title: 'Tres meses: lo que has aprendido', body: 'Llegas a los tres meses con herramientas: sabes cómo suben y bajan las ganas, qué te dispara, a quién llamar y qué hacer en un mal día. Eso te pertenece y no se pierde.', practice: 'Resume en cinco líneas lo más importante que has aprendido y guárdalo.' },
 ];
 
+/* ---------- Salud y voces ---------- */
+// Tu cuerpo (datos de salud, de menor a mayor tiempo sin fumar) y voces (relatos reales y experiencias frecuentes), intercaladas.
+// Entran en la rotación a partir del día 14: de cada tres reflexiones de mente, la tercera es una de estas.
+const HEALTH_SORTED = HEALTH.slice().sort((a, b) => a.min - b.min).map(h => ({ ...h, kind: 'salud' }));
+const VOICES_K = VOICES.map(v => ({ ...v, kind: 'voz' }));
+export const EXTRA = [];
+for (let i = 0; i < Math.max(HEALTH_SORTED.length, VOICES_K.length); i++) {
+  if (HEALTH_SORTED[i]) EXTRA.push(HEALTH_SORTED[i]);
+  if (VOICES_K[i]) EXTRA.push(VOICES_K[i]);
+}
+export const EXTRA_BY_ID = Object.fromEntries(EXTRA.map(e => [e.id, e]));
+
 /* ---------- Plan diario ---------- */
 export const SLOT_TIMES = {
   3: [[8, 30], [14, 0], [21, 30]], // primera semana
@@ -148,6 +162,11 @@ export function slotCount(day) { return day < 7 ? 3 : day < 14 ? 2 : 1; }
 /** Entrada correspondiente al día (0 = día en que dejas de fumar) y hueco; `faith` false sustituye fe por mente. */
 export function reflectionFor(day, slot, faith = true) {
   let kind, idx;
+  if (!faith && day >= 14) {
+    const n = day - 14; // sin fe: una de mente o de salud/voces cada día, todas antes de repetir
+    if (n % 3 === 2) return extraFor(Math.floor(n / 3));
+    return withVerse({ ...MENTE[(n - Math.floor((n + 1) / 3)) % MENTE.length], kind: 'mente' });
+  }
   if (day < 7) {
     if (slot === 1) { kind = 'mente'; idx = day; }
     else { kind = 'fe'; idx = day * 2 + (slot === 0 ? 0 : 1); }
@@ -157,18 +176,21 @@ export function reflectionFor(day, slot, faith = true) {
   } else {
     const n = day - 14;
     if (n % 2 === 0) { kind = 'fe'; idx = 21 + ((n / 2) % (FE.length - 21)); }
-    else { kind = 'mente'; idx = 14 + (((n - 1) / 2) % (MENTE.length - 14)); }
+    else {
+      const i = (n - 1) / 2;
+      if (i % 3 === 2) return extraFor(Math.floor(i / 3));
+      kind = 'mente'; idx = 14 + ((i - Math.floor((i + 1) / 3)) % (MENTE.length - 14));
+    }
   }
-  if (!faith && day >= 14) {
-    kind = 'mente';
-    idx = (day - 14) % MENTE.length; // sin fe: una de mente cada día, todas antes de repetir
-  } else if (kind === 'fe' && !faith) {
+  if (kind === 'fe' && !faith) {
     kind = 'mente';
     idx = (14 + day * 3 + slot) % MENTE.length;
   }
   const entry = kind === 'fe' ? FE[idx] : MENTE[idx];
   return withVerse({ ...entry, kind });
 }
+
+function extraFor(k) { return { ...EXTRA[k % EXTRA.length] }; }
 
 function withVerse(e) {
   return e.v ? { ...e, verse: VERSES[e.v] } : e;

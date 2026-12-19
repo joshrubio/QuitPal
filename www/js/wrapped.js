@@ -4,6 +4,7 @@ import * as E from './engine.js';
 import { ACHIEVEMENTS, DOMAINS } from './data.js';
 import { MENTE, FE } from './reflections.js';
 import { VERSES } from './verses.js';
+import { reached, upcoming } from './health.js';
 
 const plural = (n, a, b) => (n === 1 ? a : b);
 const fmtMoney = (n, cur) => `${n.toFixed(n < 100 ? 2 : 0)} ${cur}`;
@@ -138,6 +139,12 @@ export function sosPhrases(s, now) {
   if (money >= 5) add('m_money', 'money', `Ya has ahorrado ${fmtMoney(money, cur)}. Un año así son ${fmtMoney(year, cur)}.`);
 
   if (earned >= 1) add('a_earned', 'ach', `Tienes ${earned} ${plural(earned, 'logro', 'logros')} ganados. Este momento puede sumar otro.`);
+  if (p) {
+    const T = E.timeStats(s, now);
+    if (T.freedMin >= 30) add('x_time', 'time', `Cada cigarro se llevaba unos ${E.SMOKE_MIN_PER_CIG} minutos. Ya has recuperado ${E.formatLife(T.freedMin)}: no se los devuelvas.`);
+    if (T.investMin >= 30) add('x_invest', 'time', `Ya has invertido ${E.formatLife(T.investMin)} de tu tiempo recuperado en cosas buenas para ti. Un cigarro no cabe ahí.`);
+  }
+  if (el >= 2 * 3600000) { const rc = reached(el)[0]; if (rc) add('x_body', 'body', `Tu cuerpo ya hizo esto: ${rc.title.toLowerCase()}. No lo pares ahora.`); }
   if (nextM) add('f_next', 'future', `Estás a ${E.formatDuration(nextM.min * 60000 - el, true)} de «${nextM.title}».`);
   if (rs.reflRead >= 3) add('r_read', 'refl', `Has leído ${rs.reflRead} reflexiones: ya sabes lo que te dirías a ti mismo ahora.`);
   if (s.reasons.length) add('r_reason', 'any', `Recuerda por qué empezaste: «${s.reasons[(d + nTotal) % s.reasons.length]}».`);
@@ -199,6 +206,29 @@ export function wrappedSlides(s, now, deck = phraseDeck(s, now)) {
     text: 'Cada cigarro que no fumas es dinero y tiempo que vuelven a ti.',
     phrase: deck.draw('money'),
   });
+
+  const T = E.timeStats(s, now);
+  if (p && T.freedMin >= 10) {
+    const gone = T.pastMin > 0 ? ' Fumar se llevó ' + E.formatLife(T.pastMin) + ' en tus años de tabaco: vas ' + Math.min(100, Math.round(T.freedMin / T.pastMin * 100)) + ' % a recuperarlo.' : '';
+    slides.push({
+      id: 'tiempo2', theme: 'blue', kicker: 'Tu tiempo recuperado',
+      big: E.formatLife(T.freedMin), unit: 'que ya no se van en humo',
+      items: [['🚬', `~${E.SMOKE_MIN_PER_CIG} min`, 'por cada cigarrillo'], ['🌱', E.formatLife(T.investMin), T.investMin ? 'ya reinvertidas' : 'por reinvertir']],
+      text: 'Ese tiempo es tuyo.' + gone,
+      phrase: deck.draw('time'),
+    });
+  }
+
+  const rl = reached(el).filter(h => !h.quiet), bodyDone = rl.slice(0, 3), bodyNext = upcoming(el);
+  if (bodyDone.length) {
+    slides.push({
+      id: 'salud', theme: 'cream', kicker: 'Lo que tu cuerpo ya ha hecho',
+      big: String(rl.length), unit: plural(rl.length, 'cambio en tu cuerpo', 'cambios en tu cuerpo'),
+      items: [...bodyDone.map(h => [h.icon, h.title, h.area === 'respirar' ? 'respiración' : h.area === 'circulacion' ? 'circulación' : h.area === 'olor' ? 'olor' : h.area === 'piel' ? 'piel y pelo' : h.area === 'boca' ? 'boca' : h.area === 'cerebro' ? 'cerebro' : 'energía']), ...(bodyNext ? [[bodyNext.icon, bodyNext.title, `en ${E.formatDuration(bodyNext.min * 60000 - el, true)}`]] : [])].slice(0, 4),
+      text: 'Fumar reiniciaría ese trabajo. Tu cuerpo lleva tiempo reparándose.',
+      phrase: deck.draw('body'),
+    });
+  }
 
   const earned = ACHIEVEMENTS.filter(a => s.earned[a.id]).sort((a, b) => s.earned[b.id] - s.earned[a.id]);
   slides.push({

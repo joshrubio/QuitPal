@@ -15,6 +15,7 @@ export function defaultState() {
     seen: {},            // hitos de salud ya celebrados en la racha actual
     xpEvents: 0,         // XP de antojos, check-ins, misiones y respiraciones
     xpBanked: 0,         // XP de hitos de rachas anteriores
+    timeInvest: [],      // tiempo recuperado reinvertido: { t, cat, min }
     reasons: [],
     reflections: {},     // 'YYYY-MM-DD#hueco': { t, id, kind } reflexiones leídas
     showFaith: true,     // mostrar contenido de fe

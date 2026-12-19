@@ -26,7 +26,7 @@ test('las reflexiones de los primeros 14 días no se repiten', () => {
 
 test('rotación posterior siempre devuelve contenido', () => {
   for (let d = 14; d < 500; d++) assert.ok(reflectionFor(d, 0, true).title);
-  for (let d = 0; d < 60; d++) for (let s = 0; s < slotCount(d); s++) assert.equal(reflectionFor(d, s, false).kind, 'mente');
+  for (let d = 0; d < 60; d++) for (let s = 0; s < slotCount(d); s++) assert.notEqual(reflectionFor(d, s, false).kind, 'fe');
 });
 
 test('planificación: huecos futuros tras dejar de fumar', () => {

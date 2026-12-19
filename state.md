@@ -47,9 +47,15 @@ Contadores (horas/cigarros/dinero), fases y XP, 30 hitos de salud, logros (incl.
 - Hechas (sprites integrados): semanas 0–6, 13 y 52. Faltan 7–12, 14–51 (en láminas de 3). El sprite mostrado es el de la última semana disponible ≤ la actual.
 - Reglas: escena limpia (máx. un elemento), cuerpo con sobrepeso al inicio que adelgaza y piel que mejora, misma cara/pelo/paleta.
 
-## Siguiente (pedido por el usuario, sin empezar)
-- **Más información de salud** repartida en hitos y reflexiones: lo que desaparece al dejar de fumar (mal olor corporal y en las manos, aliento, salud dental, piel, cabello, niveles de glucosa, ayuda con la pérdida de peso, procesamiento de la grasa y de la energía, tos, sangre al toser, actividad neuronal) y circulación y regulación térmica. Buscar datos y fuentes.
-- **Reflexiones nuevas con testimonios**: logros y mejoras de gente que dejó de fumar. Sin inventar personas: relatos reales con fuente o experiencias comunes marcadas como tales.
-- **SOS Wrapped**: incluir esa información en las diapositivas.
-- **Contador de tiempo recuperado**: fumar ronda 10 min por cigarrillo; comparar el tiempo perdido en el pasado con el ganado desde que no fumas. Ideas de cómo invertirlo, conectadas a hitos y reflexiones.
-- Avatar: sprites por semana (ver sección anterior); falta integrar las semanas 38 en adelante y revisar la escala de los sprites entre láminas.
+## Salud, voces y tiempo (hecho)
+- `www/js/health.js`: 18 datos de salud con fuente y nivel de evidencia (olor, aliento, tos, sangre al toser, circulación y regulación térmica, piel, pelo, dientes, glucosa, peso, grasas, energía, cerebro). Alimenta la tarjeta «Tu cuerpo, por áreas» (Progreso › Cuerpo), las reflexiones y el SOS.
+- `www/js/voices.js`: 4 relatos reales de los CDC (parafraseados, con enlace) y 8 «experiencias frecuentes» rotuladas como tales. Sin personas inventadas.
+- Reflexiones: del día 14 en adelante, 1 de cada 3 reflexiones de mente es de salud o voces (`EXTRA` en reflections.js; tipos `salud` y `voz`).
+- Hitos nuevos (d9, d17, d25, d40, d42, d120, d240) y textos mejorados (olfato, circulación, tos). `MILESTONES` se ordena por tiempo.
+- Contador de tiempo: `SMOKE_MIN_PER_CIG = 10`; `E.timeStats`; pestaña Dinero › Tiempo (pasado vs recuperado vs reinvertido) y registro de reinversión (`state.timeInvest`) con XP y 7 logros nuevos (categoría Tiempo).
+- SOS Wrapped: diapositivas `tiempo2` y `salud` y frases nuevas.
+- Correcciones honestas: dejar de fumar no adelgaza por sí solo (ganancia media 4–5 kg); la tos puede aumentar al principio; sangre al toser siempre requiere consulta.
+
+## Pendiente
+- Avatar: revisar la escala de los sprites entre láminas y rehacer la semana 13.
+- Verificar con un médico o fuente propia las afirmaciones de salud antes de difundir la app.

@@ -1,4 +1,5 @@
-import { MILESTONES, ACHIEVEMENTS, TIPS, DISTRACTIONS, MOODS, SLIP_MESSAGES, EVAL_METRICS, DOMAINS } from './data.js';
+import { MILESTONES, ACHIEVEMENTS, TIPS, DISTRACTIONS, MOODS, SLIP_MESSAGES, EVAL_METRICS, DOMAINS, INVEST_CATS } from './data.js';
+import { AREAS, reached, upcoming } from './health.js';
 import * as E from './engine.js';
 import * as S from './store.js';
 import { cravingChart, ring, evalChart, projectionChart, progressRing } from './visuals.js';
@@ -6,7 +7,7 @@ import { demoState, DEMO_DAYS } from './demo.js';
 import { wrappedSlides, phraseDeck } from './wrapped.js';
 import { mountAvatar, stageName } from './avatar.js';
 import { isNative, loadBuild, askNotifPermission, scheduleNotifications, onNotificationTap, checkUpdate } from './native.js';
-import { FE, MENTE, EVIDENCE, slotsForDate, upcomingSlots } from './reflections.js';
+import { FE, MENTE, EVIDENCE, EXTRA_BY_ID, slotsForDate, upcomingSlots } from './reflections.js';
 import { VERSES } from './verses.js';
 const VERSES_BY_KEY = k => VERSES[k];
 
@@ -24,6 +25,8 @@ let updateInfo = null;
 let celebrationQueue = [];
 let sosSession = null;
 let projDays = 365;
+let invMin = 30;
+const findRefl = id => FE.find(x => x.id === id) || MENTE.find(x => x.id === id) || EXTRA_BY_ID[id];
 let retro = { k: 'y1', from: '', to: '' };
 const GOAL_ICONS = ['🎯', '📱', '🎧', '👟', '✈️', '🎮', '🍽️', '👕', '💻', '🎁'];
 const fdate = ts => new Date(ts).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -64,7 +67,8 @@ function toLocalInput(ts) {
 
 /* ---------- reflexiones y notificaciones ---------- */
 const hhmm = ts => new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-const kindIcon = k => (k === 'fe' ? '✝️' : '🧠');
+const KIND = { fe: ['✝️', 'Reflexión de fe'], mente: ['🧠', 'Reflexión de mente'], salud: ['🩺', 'Tu cuerpo'], voz: ['🗣️', 'Voces de quienes lo dejaron'] };
+const kindIcon = k => (KIND[k] || KIND.mente)[0];
 
 function todaySlots() {
   const s = S.get(), now = Date.now();
@@ -109,7 +113,7 @@ function openReflection(sl) {
   const s = S.get(), now = Date.now();
   const read = sl.key && s.reflections[sl.key];
   const locked = sl.key && !read && sl.at > now;
-  const kindLabel = sl.kind === 'fe' ? '✝️ Reflexión de fe' : '🧠 Reflexión de mente';
+  const kindLabel = `${kindIcon(sl.kind)} ${(KIND[sl.kind] || KIND.mente)[1]}`;
   openOverlay(`<div class="sos-top"><b style="font-size:18px">${kindLabel}</b><button class="btn small ghost" id="rf-close">Cerrar</button></div>
     <div class="card" style="margin-top:12px">
       <h3 style="font-size:22px">${esc(sl.title)}</h3>
@@ -130,8 +134,8 @@ function openReflection(sl) {
 }
 
 function openReflectionById(id) {
-  const e = FE.find(x => x.id === id) || MENTE.find(x => x.id === id);
-  if (e) openReflection({ ...e, kind: FE.includes(e) ? 'fe' : 'mente', verse: e.v ? VERSES_BY_KEY(e.v) : null });
+  const e = findRefl(id);
+  if (e) openReflection({ ...e, kind: e.kind || (FE.includes(e) ? 'fe' : 'mente'), verse: e.v ? VERSES_BY_KEY(e.v) : null });
 }
 
 /* ---------- XP ---------- */
@@ -338,6 +342,7 @@ function viewProgreso() {
         ${ring(E.psychCraving(d) / 100, '#2f6fb3', Math.round(E.psychCraving(d)), 'Deseo psicológico (modelo)')}
       </div>
       ${acc('bodynote', 'Cómo se calcula', '<p class="muted small">Estimaciones con vida media de la nicotina ≈ 2 h y del monóxido ≈ 5 h. Los modelos de deseo son orientativos: cada persona es distinta.</p>', { cls: 'mini' })}
+      ${bodyHealthHtml(el)}
       <h2>Mapa del deseo</h2>
       <section class="card">
         ${cravingChart(d)}
@@ -371,7 +376,7 @@ function viewProgreso() {
         <div class="bricks fe">${FE.map(x => `<i class="${readIds.has(x.id) ? 'on' : ''}"></i>`).join('')}</div>` : ''}
       </section>
       <h2>Últimas lecturas</h2>
-      <section class="card">${recent.length ? recent.map(([, r]) => { const e = FE.find(x => x.id === r.id) || MENTE.find(x => x.id === r.id); return e ? `<button class="quest" data-reread="${r.id}"><span class="chk" style="border:0">${kindIcon(r.kind)}</span><span class="t">${esc(e.title)}</span></button>` : ''; }).join('') : '<p class="muted">Lee tus reflexiones diarias en Hoy: cada una añade una piedra a tu fortaleza.</p>'}</section>`;
+      <section class="card">${recent.length ? recent.map(([, r]) => { const e = findRefl(r.id); return e ? `<button class="quest" data-reread="${r.id}"><span class="chk" style="border:0">${kindIcon(r.kind)}</span><span class="t">${esc(e.title)}</span></button>` : ''; }).join('') : '<p class="muted">Lee tus reflexiones diarias en Hoy: cada una añade una piedra a tu fortaleza.</p>'}</section>`;
   } else {
     const upcoming = MILESTONES.filter(m => m.min * 60000 > el).slice(0, 4);
     const row = m => {
@@ -395,7 +400,7 @@ function viewDinero() {
   const m = n => `${n.toFixed(n < 100 ? 2 : 0)} ${cur}`;
   const horizons = [['1 semana', 7], ['1 mes', 30], ['3 meses', 91], ['6 meses', 182], ['1 año', 365], ['5 años', 1825], ['10 años', 3650]];
   const dt = new Date(now + 86400000 * 30);
-  const tabs = seg('dinero', [['resumen', 'Resumen'], ['metas', 'Metas', plan.length || undefined], ['cuentas', 'Cuentas'], ['retro', 'Retrospectiva']], sub.dinero);
+  const tabs = seg('dinero', [['resumen', 'Resumen'], ['metas', 'Metas', plan.length || undefined], ['cuentas', 'Cuentas'], ['tiempo', 'Tiempo'], ['retro', 'Retrospectiva']], sub.dinero);
   let body = '';
   if (sub.dinero === 'resumen') {
     body = `<section class="card hero">
@@ -438,10 +443,12 @@ function viewDinero() {
         <input type="number" id="calc-amt" min="1" placeholder="Ej.: 500">
         <div class="calc" id="calc-amt-out"></div>
       </section>`;
+  } else if (sub.dinero === 'tiempo') {
+    body = tiempoHtml(s, now);
   } else {
     body = retroHtml(s, now);
   }
-  return `<div class="top"><h1>Dinero</h1></div>${tabs}${body}`;
+  return `<div class="top"><h1>Dinero y tiempo</h1></div>${tabs}${body}`;
 }
 
 function viewLogros() {
@@ -534,6 +541,49 @@ function retroCols(lost, gained, labels) {
   return `<div class="rcols">${col('lost', labels[0], lost, ['fumados', 'gastados', 'dedicadas a fumar', 'de vida perdida (est.)'])}${col('gain', labels[1], gained, ['evitados', 'ahorrados', 'recuperadas', 'de vida ganada (est.)'])}</div>`;
 }
 
+function bodyHealthHtml(ms) {
+  const got = reached(ms), nx = upcoming(ms);
+  const row = h => `<button class="quest" data-health="${h.id}"><span class="chk" style="border:0">${h.icon}</span><span class="t"><b>${esc(h.title)}</b><span class="muted small" style="display:block">${AREAS[h.area].icon} ${AREAS[h.area].label}</span></span></button>`;
+  return `<h2>Tu cuerpo, por áreas</h2>
+    <section class="card">
+      ${nx ? `<div class="muted small" style="margin-bottom:8px">Lo próximo: ${nx.icon} <b>${esc(nx.title)}</b> · en ${E.formatDuration(nx.min * 60000 - ms, true)}</div>` : ''}
+      ${got.length ? got.map(row).join('') : '<p class="muted">Todavía no ha pasado el tiempo de la primera, pero tu cuerpo ya está trabajando. Vuelve en unos días.</p>'}
+      <p class="muted small" style="margin-top:8px">Toca una para leer el detalle y su fuente. Los tiempos son orientativos: cada cuerpo va a su ritmo.</p>
+    </section>`;
+}
+
+function tiempoHtml(s, now) {
+  const t = E.timeStats(s, now), p = s.profile, F = E.formatLife;
+  const max = Math.max(t.pastMin, t.freedMin, t.investMin, 1);
+  const bar = (label, min, color) => `<div class="row small"><span class="grow">${label}</span><b>${F(min)}</b></div><div class="bar" style="margin:4px 0 12px"><i style="width:${Math.max(min > 0 ? 2 : 0, min / max * 100).toFixed(1)}%;background:${color}"></i></div>`;
+  const left = Math.max(0, t.pastMin - t.freedMin);
+  const when = t.pastMin > 0 && t.dailyMin > 0 && left > 0 ? now + (left / t.dailyMin) * E.DAY : null;
+  const cats = INVEST_CATS.filter(c => !c.faith || s.showFaith);
+  const log = (s.timeInvest || []).slice(-5).reverse();
+  const catOf = k => INVEST_CATS.find(c => c.k === k) || INVEST_CATS[0];
+  return `
+  <section class="card hero">
+    <div class="muted">Tiempo recuperado</div>
+    <div class="clock bignum" style="margin:6px 0"><div class="u"><b style="font-size:42px;color:var(--lime)">${F(t.freedMin)}</b></div></div>
+    <div class="muted small">Cada cigarrillo se llevaba ~${E.SMOKE_MIN_PER_CIG} min (encenderlo, fumarlo y la pausa que lo rodeaba). Con ${p.cigsPerDay} al día son ${F(t.dailyMin)} de tu día.</div>
+  </section>
+  <section class="card">
+    ${t.pastMin > 0 ? bar(`🚬 Lo que se llevó fumar (${p.years} ${p.years === 1 ? 'año' : 'años'})`, t.pastMin, '#b3263e') : ''}
+    ${bar('🌿 Lo recuperado sin fumar', t.freedMin, 'var(--good)')}
+    ${bar('🌱 Lo que ya has reinvertido', t.investMin, 'var(--blue)')}
+    <p class="muted small">${when ? `A este ritmo habrás recuperado todo el tiempo de tus años de tabaco el <b>${fdate(when)}</b> (en ${fin(when, now)}).` : t.pastMin > 0 ? 'Ya has recuperado más tiempo del que te llevó fumar durante todos esos años.' : 'Indica tus años fumando en Yo › Mi hábito para comparar con el pasado.'}</p>
+  </section>
+  <h2>Reinvierte tu tiempo</h2>
+  <section class="card">
+    <p class="muted small" style="margin:0 0 8px">Cuando uses tu tiempo recuperado en algo que te hace bien, anótalo. Suma XP y logros de Tiempo, y aparece en tu SOS. Toca un área para registrar:</p>
+    <div class="pills">${[10, 30, 60].map(m => `<button class="pill ${invMin === m ? 'on' : ''}" data-invm="${m}">${m} min</button>`).join('')}</div>
+    <div class="grid2" style="margin-top:10px">${cats.map(c => `<button class="btn ghost" data-inv="${c.k}" style="display:block;text-align:center;padding:12px 8px;height:auto"><span style="display:block;font-size:24px">${c.icon}</span><b style="display:block">${c.label}</b><span class="muted small" style="display:block;font-weight:500">${c.hint}</span></button>`).join('')}</div>
+    ${t.investMin ? `<div class="muted small" style="margin-top:12px">Llevas <b>${F(t.investMin)}</b> invertidas en ${t.investCats} ${t.investCats === 1 ? 'área' : 'áreas'}.</div>` : ''}
+    ${log.map(x => { const c = catOf(x.cat); return `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span style="font-size:20px">${c.icon}</span><span class="grow small">${c.label} · ${x.min} min<div class="muted small">${fdate(x.t)}</div></span><button class="btn small ghost" data-invundo="${x.t}">Quitar</button></div>`; }).join('')}
+  </section>
+  <p class="muted small" style="margin:0 4px">Los ${E.SMOKE_MIN_PER_CIG} min por cigarrillo son un promedio orientativo; cada persona fuma a su ritmo.</p>`;
+}
+
 function retroHtml(s, now) {
   const chips = [['m1', '1 mes'], ['m3', '3 meses'], ['m6', '6 meses'], ['y1', '1 año'], ['all', 'Todo'], ['custom', 'A medida']];
   const [from, to] = retroRange(now);
@@ -619,10 +669,18 @@ const bindView = {
   progreso() {
     on('eval-open', openEval);
     document.querySelectorAll('[data-reread]').forEach(b => b.onclick = () => openReflectionById(b.dataset.reread));
+    document.querySelectorAll('[data-health]').forEach(b => b.onclick = () => openReflectionById(b.dataset.health));
   },
   dinero() {
     const $ = id => document.getElementById(id);
     document.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => { projDays = +b.dataset.proj; keepScroll(); });
+    document.querySelectorAll('[data-invm]').forEach(b => b.onclick = () => { invMin = +b.dataset.invm; keepScroll(); });
+    document.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
+      const min = invMin;
+      S.update(st => { st.timeInvest.push({ t: Date.now(), cat: b.dataset.inv, min }); });
+      addEventXp(Math.max(2, Math.round(min / 5)), 'tiempo invertido'); checkProgress(); keepScroll();
+    });
+    document.querySelectorAll('[data-invundo]').forEach(b => b.onclick = () => { S.update(st => { st.timeInvest = st.timeInvest.filter(x => String(x.t) !== b.dataset.invundo); }); keepScroll(); });
     on('go-habit', goHabit);
     on('g-add', () => {
       const name = $('g-name').value.trim(), price = +$('g-price').value;
