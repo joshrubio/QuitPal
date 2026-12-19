@@ -31,6 +31,7 @@ export function defaultState() {
     reasons: [],
     reflections: {},     // 'YYYY-MM-DD#hueco': { t, id, kind } reflexiones leídas
     showFaith: true,     // mostrar contenido de fe
+    fxOff: false,        // apagar las partículas del personaje (ahorro de batería)
     retro: false,        // ya abrió la retrospectiva
     goals: [],           // metas de compra: { id, name, price, icon, boughtAt? }
     wallet: [],          // premios pagados con dinero ahorrado: { id, t, name, icon, amount }

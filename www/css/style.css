@@ -141,8 +141,10 @@ nav button { flex: 1; background: none; padding: 8px 0 6px; color: #8d8873; font
 nav button i { display: block; font-style: normal; font-size: 20px; filter: grayscale(1) brightness(1.6); }
 nav button.on { background: var(--lime); color: var(--ink); }
 nav button.on i { filter: none; }
-.sos { position: fixed; right: 16px; bottom: calc(86px + var(--safe-b)); z-index: 25; width: 62px; height: 62px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 900; font-size: 14px; letter-spacing: .02em; box-shadow: 0 6px 20px rgba(255, 107, 61, .5); animation: pulse 2.6s infinite; }
-@keyframes pulse { 0%, 100% { box-shadow: 0 6px 18px rgba(255, 107, 61, .45); } 50% { box-shadow: 0 6px 30px rgba(255, 107, 61, .85); } }
+.sos { position: fixed; right: 16px; bottom: calc(86px + var(--safe-b)); z-index: 25; width: 62px; height: 62px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 900; font-size: 14px; letter-spacing: .02em; box-shadow: 0 6px 20px rgba(255, 107, 61, .5); }
+.sos::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 6px 30px rgba(255, 107, 61, .9); opacity: 0; animation: pulse 2.6s infinite; pointer-events: none; }
+@keyframes pulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sos::after { animation: none; } }
 
 /* salud */
 .rings { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }

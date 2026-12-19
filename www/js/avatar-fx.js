@@ -108,20 +108,43 @@ function drawShape(g, p, x, y, a) {
   }
 }
 
+/* Ahorro de batería: el usuario puede apagar los efectos y se apagan solos con batería baja sin cargar. */
+export const fxState = { off: false, lowBattery: false };
+try {
+  if (navigator.getBattery) navigator.getBattery().then(b => {
+    const upd = () => { fxState.lowBattery = b.level <= 0.2 && !b.charging; };
+    upd(); b.addEventListener('levelchange', upd); b.addEventListener('chargingchange', upd);
+  }).catch(() => {});
+} catch { /* sin API de batería */ }
+
 export function startFx(canvas, week) {
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) return;
+  if (reduce || fxState.off || fxState.lowBattery) return;
   const g = canvas.getContext('2d');
   const defs = (FX[week] || []).map(d => ({ ...TYPES[d.type], ...d, acc: 0 }));
   if (week >= 1) defs.push({ ...TYPES.air, x: 0.5, y: 0.55, acc: 0, type: 'air' });
   if (!defs.length) return;
   const parts = [];
-  let last = performance.now(), frame = 0;
+  let last = performance.now(), visible = true, running = false, io = null;
+  /* Solo se anima con la pantalla a la vista y el personaje visible; ~20 fps con una espera real entre cuadros
+     (sin despertar la CPU a 60 Hz) y se detiene sin pintar nada cuando no hay nadie mirando. */
+  const stop = () => { running = false; };
+  const kick = () => {
+    if (running || !canvas.isConnected || document.hidden || !visible || fxState.off || fxState.lowBattery) return;
+    running = true; last = performance.now(); next();
+  };
+  const next = () => setTimeout(() => requestAnimationFrame(tick), 50);
+  const cleanup = () => { stop(); document.removeEventListener('visibilitychange', onVis); if (io) io.disconnect(); };
+  const onVis = () => { if (document.hidden) stop(); else kick(); };
+  document.addEventListener('visibilitychange', onVis);
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; if (visible) kick(); else stop(); });
+    io.observe(canvas);
+  }
   const tick = now => {
-    if (!canvas.isConnected) return;
-    if (document.hidden) { last = now; requestAnimationFrame(tick); return; }
-    frame++;
-    if (frame % 3 !== 0) { requestAnimationFrame(tick); return; } // ~20 fps
+    if (!canvas.isConnected) { cleanup(); return; }
+    if (!running) return;
+    if (document.hidden || !visible || fxState.off || fxState.lowBattery) { stop(); if (fxState.off || fxState.lowBattery) g.clearRect(0, 0, FW, FH); return; }
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     for (const d of defs) {
       d.acc += (d.rate || 1) * dt;
@@ -152,7 +175,7 @@ export function startFx(canvas, week) {
       drawShape(g, { ...p, size: sz }, Math.round(p.x + sx), Math.round(p.y), Math.max(0, Math.min(1, a)));
     }
     g.globalAlpha = 1;
-    requestAnimationFrame(tick);
+    next();
   };
-  requestAnimationFrame(tick);
+  kick();
 }

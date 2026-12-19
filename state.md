@@ -100,3 +100,10 @@ Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), 
 ## Ahorro por paquetes enteros — hecho
 - `E.savedMoney`/`savedPacks`/`packsAvoided`: el ahorro cuenta paquetes que habrías tenido que comprar (`ceil`), no céntimos por cigarro. `state.packLeft` (cigarros que quedaban en el paquete al empezar la racha; 0 = terminado) y `attempts[].packLeft`. Se pide en el alta, en «Mi hábito» y al retomar tras una recaída (sugerido con `packLeftGuess`). Lo usan balance, contador de Hoy, resumen de Dinero, logros y SOS.
 - Las proyecciones futuras y la retrospectiva siguen siendo lineales (aprox.). Los datos antiguos asumen paquete terminado (sobrante 0).
+
+## Batería y segundo plano — hecho
+- El bucle de la interfaz (1 s) se detiene con la app en segundo plano y se reanuda al volver; `checkProgress` corre cada 10 s (antes cada 1 s). Las notificaciones las programa Android (sin servicios ni wake locks en el manifiesto).
+- `render(true)` (refresco por minuto) solo repinta si el HTML cambió y conserva el personaje (sin recargar sprite ni reiniciar partículas).
+- `rescheduleAll` no reprograma si la lista de notificaciones no cambió (firma `lastSchedSig`); antes cancelaba y reprogramaba todo cada vez que se abría la app o se anotaba un cigarro.
+- Partículas del personaje (`avatar-fx.js`): ~20 fps con espera real, pausa fuera de pantalla/en segundo plano, interruptor «Efectos animados» en Yo › Ajustes (`state.fxOff`) y apagado automático con batería ≤20 % sin cargar. El pulso del botón SOS anima solo opacidad (compositor), no `box-shadow`.
+- No medido en un móvil real: conviene comparar el consumo de batería en Ajustes de Android tras un día de uso.

@@ -7,6 +7,7 @@ import { cravingChart, ring, evalChart, projectionChart, progressRing } from './
 import { demoState, DEMO_DAYS } from './demo.js';
 import { wrappedSlides, phraseDeck } from './wrapped.js';
 import { mountAvatar, stageName } from './avatar.js';
+import { fxState } from './avatar-fx.js';
 import { TREATS, TREAT_ICONS, walletLog } from './wallet.js';
 import { isNative, loadBuild, askNotifPermission, scheduleNotifications, onNotificationTap, checkUpdate } from './native.js';
 import { FE, MENTE, EVIDENCE, EXTRA_BY_ID, slotsForDate, upcomingSlots } from './reflections.js';
@@ -116,8 +117,12 @@ async function rescheduleAll() {
       list.push({ id: 7000 + d, at: at.getTime(), title: '🌱 QuitPal sigue contigo', body: RELAPSE_NUDGES[(d - 1) % RELAPSE_NUDGES.length] });
     }
   }
+  const sig = JSON.stringify(list.map(n => [n.id, n.at, n.title, n.body]));
+  if (sig === lastSchedSig) return;
+  lastSchedSig = sig;
   await scheduleNotifications(list);
 }
+let lastSchedSig = null;
 
 function findSlotByKey(key) {
   const s = S.get();
@@ -256,19 +261,29 @@ function demoBar() {
 }
 
 /* ---------- vistas ---------- */
-function render() {
+let lastHtml = null;
+/** quiet: repinta solo si el HTML cambió (refresco periódico): sin parpadeo y sin trabajo inútil. */
+function render(quiet = false) {
   const s = S.get();
+  const prevHtml = lastHtml;
+  lastHtml = null;
   $app.classList.toggle('ob-mode', showOb || (!s.profile && !s.onboarded));
   if (showOb) { renderOnboarding(); return; }
   if (!s.profile) { if (!s.onboarded) { showOb = true; obStep = 0; renderOnboarding(); return; } renderSetup(); return; }
-  if (!s.quitAt) { if (s.relapse) renderRelapse(); else renderRestart(); return; }
+  if (!s.quitAt) { if (s.relapse) renderRelapse(quiet, prevHtml); else renderRestart(); return; }
   const views = { hoy: viewHoy, progreso: viewProgreso, dinero: viewDinero, logros: viewLogros, yo: viewYo };
-  $app.innerHTML = `${demoBar()}${views[tab]()}`
+  const html = `${demoBar()}${views[tab]()}`
     + `<button class="sos" id="sos">SOS</button>`
     + `<nav><div class="in">${[['hoy', '🔥', 'Hoy'], ['progreso', '🫁', 'Progreso'], ['dinero', '💰', 'Dinero'], ['logros', '🏆', 'Logros'], ['yo', '👤', 'Yo']]
       .map(([k, i, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`;
+  if (quiet && html === prevHtml) { lastHtml = prevHtml; return; }
+  lastHtml = html;
+  const oldMount = document.getElementById('char-mount');
+  const keep = oldMount ? [...oldMount.childNodes] : [];
+  $app.innerHTML = html;
   bindShell();
   const mnt = document.getElementById('char-mount');
+  if (mnt && keep.length) { mnt.append(...keep); mnt.classList.add('sprite'); }
   if (mnt) mountAvatar(mnt, E.elapsedMs(S.get(), Date.now()) / E.DAY);
   tick();
 }
@@ -594,7 +609,8 @@ function viewYo() {
     `<div class="row" style="padding:6px 0"><span class="grow">${new Date(a.start).toLocaleDateString('es-ES')}</span><b>${E.formatDuration(a.ms, true)}</b></div>${(a.triggers || []).length ? `<div class="muted small">${a.triggers.map(k => { const t = SLIP_TRIGGERS.find(x => x.k === k); return t ? `${t.icon} ${esc(t.label)}` : ''; }).filter(Boolean).join(' · ')}</div>` : ''}${a.why ? `<div class="muted small">${esc(a.why)}</div>` : ''}`).join(''), { hint: `${s.attempts.length}` }) : ''}
 
   ${acc('ajustes', '⚙️ Ajustes', `<div class="row"><span class="grow">Notificaciones</span><button class="btn small ghost" id="notif">${s.notif ? 'Activadas' : 'Activar'}</button></div>
-    <div class="row" style="margin-top:10px"><span class="grow">Reflexiones de fe (pasajes bíblicos)</span><button class="btn small ghost" id="faith">${s.showFaith ? 'Activadas' : 'Ocultas'}</button></div>`)}
+    <div class="row" style="margin-top:10px"><span class="grow">Reflexiones de fe (pasajes bíblicos)</span><button class="btn small ghost" id="faith">${s.showFaith ? 'Activadas' : 'Ocultas'}</button></div>
+    <div class="row" style="margin-top:10px"><span class="grow">Efectos animados del personaje<div class="muted small">Apágalos para ahorrar batería. Se apagan solos con batería baja.</div></span><button class="btn small ghost" id="fx">${s.fxOff ? 'Apagados' : 'Activados'}</button></div>`)}
 
   ${demo ? '' : acc('datos', '💾 Mis datos', `<div class="row"><button class="btn small ghost grow" id="export">Exportar copia</button><button class="btn small ghost grow" id="import">Importar</button></div>
     <div class="row" style="margin-top:10px"><span class="grow muted small">${S.backupInfo() ? `Copia interna automática: ${fdate(S.backupInfo().t)}` : 'Aún no hay copia interna'}</span><button class="btn small ghost" id="restore">Recuperar</button></div>
@@ -914,13 +930,19 @@ const bindView = {
       toast('Guardado'); render();
     });
     on('slip', openSlip);
+    on('fx', () => {
+      S.update(st => { st.fxOff = !st.fxOff; });
+      fxState.off = !!S.get().fxOff;
+      document.querySelectorAll('#char-mount img.avatar-img, #char-mount canvas.avatar-fx').forEach(n => n.remove());
+      render();
+    });
     on('faith', () => { S.update(st => { st.showFaith = !st.showFaith; }); rescheduleAll(); render(); });
     on('notif', async () => {
       if (S.isDemo()) { toast('En el modo ejemplo no se activan notificaciones'); return; }
       if (!isNative()) { toast('Las notificaciones funcionan en la app Android'); return; }
       const ok = await askNotifPermission();
       S.update(s => { s.notif = ok; });
-      if (ok) await rescheduleAll();
+      if (ok) { lastSchedSig = null; await rescheduleAll(); }
       toast(ok ? 'Notificaciones activadas' : 'Permiso denegado'); render();
     });
     on('export', () => {
@@ -1092,7 +1114,7 @@ function relapseNextHtml(sum, now) {
     <div class="bar" style="height:6px;margin-top:6px"><i id="rl-bar" style="width:${(pct * 100).toFixed(1)}%"></i></div>`;
 }
 
-function renderRelapse() {
+function renderRelapse(quiet = false, prevHtml = null) {
   const s = S.get(), now = Date.now(), cur = s.profile ? s.profile.currency : '€';
   const sum = relapseSummary(s, now);
   const msgs = relapseMessages(s, sum, s.showFaith);
@@ -1102,7 +1124,7 @@ function renderRelapse() {
   const plans = sum.triggers.slice(0, 2);
   const prev = sum.prev;
   const stageLabel = sum.stage.id === 'momento' ? 'Un momento' : sum.stage.id === 'horas' ? 'Unas horas' : `Día ${sum.days} de la recaída`;
-  $app.innerHTML = `<div class="rl">
+  const html = `<div class="rl">
     <section class="card dark rl-hero">
       <div class="hero-top"><span class="phase-chip" style="--c:#8fb4e8">🌱 Modo recaída</span><span class="muted small">${esc(stageLabel)}</span></div>
       <h1 class="rl-h">Sigues aquí, y yo contigo.</h1>
@@ -1174,6 +1196,9 @@ function renderRelapse() {
     </section>` : ''}
     <div style="height:90px"></div>
   </div><button class="sos" id="sos">SOS</button>`;
+  if (quiet && html === prevHtml) { lastHtml = prevHtml; return; }
+  lastHtml = html;
+  $app.innerHTML = html;
   on('sos', openSos);
   on('rl-sos', openSos);
   on('rl-other', () => { relMsgIdx++; keepScroll(); });
@@ -1511,22 +1536,37 @@ function tick() {
   const lb = document.getElementById('lvl-bar'); if (lb) lb.style.width = (lv.pct * 100).toFixed(1) + '%';
 }
 
-let lastMinute = -1;
-setInterval(() => {
+/* Bucle de la interfaz: solo corre con la app a la vista (en segundo plano no hay temporizadores ni repintados).
+   Las notificaciones las programa Android, no este bucle. */
+let lastMinute = -1, lastCheck = 0, loopId = null;
+function loop() {
   tick();
   relapseTick();
-  checkProgress();
-  const m = Math.floor(Date.now() / 60000);
+  const t = Date.now();
+  if (t - lastCheck >= 10000) { lastCheck = t; checkProgress(); }
+  const m = Math.floor(t / 60000);
   if (m !== lastMinute) {
     lastMinute = m;
-    if ((tab === 'progreso' || tab === 'hoy' || S.get().relapse) && !showOb && $ov.classList.contains('hidden') && !sosSession && document.activeElement.tagName !== 'INPUT') keepScroll();
+    if ((tab === 'progreso' || tab === 'hoy' || S.get().relapse) && !showOb && $ov.classList.contains('hidden') && !sosSession && document.activeElement.tagName !== 'INPUT') {
+      const y = window.scrollY; render(true); window.scrollTo(0, y);
+    }
   }
-}, 1000);
+}
+function startLoop() { if (loopId === null && !document.hidden) loopId = setInterval(loop, 1000); }
+function stopLoop() { if (loopId !== null) { clearInterval(loopId); loopId = null; } }
+startLoop();
 
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkProgress(); if (!sosSession) render(); rescheduleAll(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { stopLoop(); return; }
+  lastCheck = Date.now(); checkProgress();
+  if (!sosSession) render(true);
+  startLoop();
+  rescheduleAll();
+});
 
 /* ---------- arranque ---------- */
 (async () => {
+  fxState.off = !!S.get().fxOff;
   buildInfo = await loadBuild();
   render();
   checkProgress();
