@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../www/js/engine.js';
 import * as S from '../www/js/store.js';
-import { relapseSummary, relapseMessages, resumeAt, previousStreak, relapseSosSlides, relapseDeck } from '../www/js/relapse.js';
+import { packLeftGuess, relapseSummary, relapseMessages, resumeAt, previousStreak, relapseSosSlides, relapseDeck } from '../www/js/relapse.js';
 import { demoState } from '../www/js/demo.js';
 import { ACHIEVEMENTS } from '../www/js/data.js';
 
@@ -138,7 +138,7 @@ test('comprar un paquete resta de la cartera, y fumar resta tiempo recuperado', 
   S.beginRelapse(s, now - 3 * H, '', [], 4);
   S.logPack(s, now - 3 * H, 6, 20);
   const bal2 = E.balance(s, now);
-  assert.ok(Math.abs((bal - bal2) - 6 - (E.moneySaved(E.lifetimeMs(fresh(30), now), s.profile) - E.moneySaved(E.lifetimeMs(s, now), s.profile))) < 1e-6);
+  assert.ok(bal2 <= bal - 6 + 1e-9);
   assert.equal(E.relapseSpent(s), 6);
   assert.ok(E.timeBalance(s, now) <= tb - 4 * E.SMOKE_MIN_PER_CIG + 1e-6 || tb < 4 * E.SMOKE_MIN_PER_CIG);
   assert.ok(S.undoPack(s));
@@ -205,4 +205,34 @@ test('todas las fichas con pasaje apuntan a un versículo existente y están com
     if (c.kind === 'fe') assert.ok(c.v, c.id);
   }
   assert.equal(new Set(RELAPSE_CARDS.map(c => c.id)).size, RELAPSE_CARDS.length);
+});
+
+test('el ahorro cuenta paquetes enteros: con el paquete terminado, el primer paquete no comprado ya es ahorro', () => {
+  const p = { cigsPerDay: 20, packSize: 20, packPrice: 6, currency: '€', years: 10 };
+  assert.equal(E.packsAvoided(0, p, 0), 0);
+  assert.equal(E.packsAvoided(60000, p, 0), 1);
+  assert.equal(E.packsAvoided(E.DAY, p, 0), 1);
+  assert.equal(E.packsAvoided(E.DAY + 60000, p, 0), 2);
+  assert.equal(E.packsAvoided(E.DAY * 0.5, p, 15), 0);
+  assert.equal(E.packsAvoided(E.DAY * 0.9, p, 15), 1);
+  const s = fresh(0);
+  s.quitAt = now - 2 * H;
+  s.packLeft = 0;
+  assert.equal(E.savedMoney(s, now), 6);
+  s.packLeft = 10;
+  assert.equal(E.savedMoney(s, now), 0);
+});
+
+test('el sobrante de paquete se guarda por racha y se reanuda con el de la recaída', () => {
+  const s = fresh(10);
+  s.packLeft = 5;
+  S.beginRelapse(s, now - 10 * H, '', [], 1);
+  assert.equal(s.attempts.at(-1).packLeft, 5);
+  assert.equal(s.packLeft, 0);
+  S.logPack(s, now - 10 * H, 6, 20);
+  S.logCig(s, now - 8 * H);
+  assert.equal(packLeftGuess(s), 18);
+  S.resumeFromRelapse(s, now, null, 18);
+  assert.equal(s.packLeft, 18);
+  assert.equal(E.savedMoney(s, now) > 0, true);
 });

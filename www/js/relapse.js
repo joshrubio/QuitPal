@@ -88,6 +88,17 @@ export function relapseSummary(state, now) {
   };
 }
 
+/** Cigarros que probablemente te quedan en el paquete (comprados en esta recaída menos fumados desde la primera compra). */
+export function packLeftGuess(state) {
+  const r = state.relapse;
+  if (!r) return 0;
+  const buys = (state.relapseBuys || []).filter(b => b.t >= r.start).sort((a, b) => a.t - b.t);
+  if (!buys.length) return 0;
+  const bought = buys.reduce((a, b) => a + b.size, 0);
+  const smoked = r.cigs.filter(t => t >= buys[0].t).length;
+  return Math.max(0, bought - smoked);
+}
+
 /** Hay algo que reanudar sin perder tiempo: el contador vuelve a su último cigarro. */
 export function resumeAt(state, now, at) {
   const r = state.relapse;

@@ -96,3 +96,7 @@ Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), 
 - 23 fichas desbloqueables (`RELAPSE_CARDS`, `relapseCards`) por tiempo, antojos, paquetes, cigarros, patrón o racha previa; las de fe usan RV1909 (6 pasajes nuevos en `scripts/build-verses.mjs`, `verses.js` regenerado) y tienen versión sin fe. Lectura en `state.relapseRead` (+8 XP, logros `rc3`, `rc10`).
 - Icono de notificaciones: `ic_stat_quitpal` (brote blanco, 5 densidades) + `plugins.LocalNotifications.smallIcon` en `capacitor.config.json`.
 - Citas nuevas por verificar: Kelly et al. 2010, Bowen y Marlatt 2009, Brandon et al. 1990.
+
+## Ahorro por paquetes enteros — hecho
+- `E.savedMoney`/`savedPacks`/`packsAvoided`: el ahorro cuenta paquetes que habrías tenido que comprar (`ceil`), no céntimos por cigarro. `state.packLeft` (cigarros que quedaban en el paquete al empezar la racha; 0 = terminado) y `attempts[].packLeft`. Se pide en el alta, en «Mi hábito» y al retomar tras una recaída (sugerido con `packLeftGuess`). Lo usan balance, contador de Hoy, resumen de Dinero, logros y SOS.
+- Las proyecciones futuras y la retrospectiva siguen siendo lineales (aprox.). Los datos antiguos asumen paquete terminado (sobrante 0).

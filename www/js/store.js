@@ -11,6 +11,7 @@ export function defaultState() {
     v: 1,
     profile: null,       // { cigsPerDay, packPrice, packSize, currency, years }
     quitAt: null,        // ms del último cigarrillo (inicio de la racha actual)
+    packLeft: 0,         // cigarros que quedaban en el paquete al empezar la racha actual (0 = paquete terminado)
     attempts: [],        // intentos terminados: { start, end, ms, why }
     cravings: [],        // antojos vencidos: { t, sec }
     checkins: {},        // 'YYYY-MM-DD': { mood, t }
@@ -138,10 +139,11 @@ export function endAttempt(s, now, why = '', triggers = []) {
   if (s.quitAt) {
     snapshot(BK_PRE, true);
     const ms = elapsedMs(s, now);
-    s.attempts.push({ start: s.quitAt, end: now, ms, why, triggers });
+    s.attempts.push({ start: s.quitAt, end: now, ms, why, triggers, packLeft: s.packLeft || 0 });
     s.xpBanked += milestoneXp(ms);
   }
   s.quitAt = null;
+  s.packLeft = 0;
   s.seen = {};
   s.healthAnn = {};
 }
@@ -181,13 +183,14 @@ export function undoPack(s) {
 }
 
 /** Cierra la recaída y reanuda el contador en `at` (entre el último cigarro y ahora). No pierde tiempo. */
-export function resumeFromRelapse(s, now, at) {
+export function resumeFromRelapse(s, now, at, packLeft = 0) {
   const r = s.relapse;
   if (!r) return false;
   const t = Math.min(now, Math.max(r.lastAt, at == null ? r.lastAt : at));
   s.relapses.push({ start: r.start, lastAt: r.lastAt, end: t, cigs: r.cigs.length });
   s.relapse = null;
   s.quitAt = t;
+  s.packLeft = Math.max(0, Math.floor(+packLeft) || 0);
   s.seen = {};
   s.healthAnn = {};
   return true;

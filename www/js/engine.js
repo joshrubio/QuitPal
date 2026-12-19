@@ -61,6 +61,33 @@ export function moneySaved(ms, profile) {
   return (cigsAvoided(ms, profile) / profile.packSize) * profile.packPrice;
 }
 
+/**
+ * Paquetes que habrías tenido que comprar en `ms` sin fumar. `left` = cigarros que quedaban en el paquete al dejarlo:
+ * con el paquete terminado (0), el primer cigarro que no fumas ya es un paquete entero que no compras.
+ */
+export function packsAvoided(ms, profile, left = 0) {
+  const cigs = cigsAvoided(ms, profile) - Math.max(0, left);
+  return cigs <= 1e-9 ? 0 : Math.ceil(cigs / profile.packSize - 1e-9);
+}
+
+/** Tramos libres de tabaco con el sobrante de paquete con el que empezó cada uno. */
+function freeSpans(state, now) {
+  const spans = (state.attempts || []).map(a => ({ ms: a.ms, left: a.packLeft || 0 }));
+  if (state.quitAt) spans.push({ ms: elapsedMs(state, now), left: state.packLeft || 0 });
+  return spans;
+}
+
+/** Paquetes sin comprar en total (compras en bloque, como en la vida real). */
+export function savedPacks(state, now) {
+  const p = state.profile;
+  return p ? freeSpans(state, now).reduce((a, x) => a + packsAvoided(x.ms, p, x.left), 0) : 0;
+}
+
+/** Dinero ahorrado por paquetes enteros no comprados: lo que percibes en el bolsillo. */
+export function savedMoney(state, now) {
+  return state.profile ? savedPacks(state, now) * state.profile.packPrice : 0;
+}
+
 export function lifeRegainedMin(ms, profile) {
   return cigsAvoided(ms, profile) * LIFE_MIN_PER_CIG;
 }
@@ -222,7 +249,7 @@ export function treatsSpent(state) {
 
 /** Dinero disponible: todo lo ahorrado menos lo gastado en metas compradas. */
 export function balance(state, now) {
-  return state.profile ? moneySaved(lifetimeMs(state, now), state.profile) - spentTotal(state) : 0;
+  return state.profile ? savedMoney(state, now) - spentTotal(state) : 0;
 }
 
 export function projectBalance(state, now, ts) {
@@ -372,7 +399,7 @@ export function stats(state, now) {
     checkinStreak: checkinStreak(state.checkins, now),
     perfectDays: perfectDays(state),
     cigs: state.profile ? cigsAvoided(life, state.profile) : 0,
-    money: state.profile ? moneySaved(life, state.profile) : 0,
+    money: state.profile ? savedMoney(state, now) : 0,
     lifeMin: state.profile ? lifeRegainedMin(life, state.profile) : 0,
     freedMin: timeStats(state, now).freedMin,
     investMin: timeStats(state, now).investMin,

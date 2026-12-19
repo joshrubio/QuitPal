@@ -114,7 +114,7 @@ export function sosPhrases(s, now) {
   const nWeek = s.cravings.filter(c => c.t > now - 7 * E.DAY).length;
   const cigs = p ? Math.floor(E.cigsAvoided(life, p)) : 0;
   const cur = p ? p.currency : '€';
-  const money = p ? E.moneySaved(life, p) : 0;
+  const money = p ? E.savedMoney(s, now) : 0;
   const year = p ? E.dailySaving(p) * 365 : 0;
   const best = s.attempts.reduce((a, t) => Math.max(a, t.ms), 0);
   const nextM = E.milestoneState(s, now).next;
@@ -200,7 +200,7 @@ export function wrappedSlides(s, now, deck = phraseDeck(s, now)) {
   });
 
   const cigs = Math.floor(E.cigsAvoided(life, p));
-  const money = E.moneySaved(life, p);
+  const money = E.savedMoney(s, now);
   slides.push({
     id: 'ahorro', theme: 'yellow', kicker: 'Lo que ya no pasó',
     big: cigs.toLocaleString('es-ES'), unit: plural(cigs, 'cigarrillo evitado', 'cigarrillos evitados'),

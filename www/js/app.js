@@ -11,7 +11,7 @@ import { TREATS, TREAT_ICONS, walletLog } from './wallet.js';
 import { isNative, loadBuild, askNotifPermission, scheduleNotifications, onNotificationTap, checkUpdate } from './native.js';
 import { FE, MENTE, EVIDENCE, EXTRA_BY_ID, slotsForDate, upcomingSlots } from './reflections.js';
 import { VERSES } from './verses.js';
-import { relapseSummary, relapseMessages, relapseDeck, relapseSosSlides, RELAPSE_NUDGES, patternMessage, relapseCards } from './relapse.js';
+import { packLeftGuess, relapseSummary, relapseMessages, relapseDeck, relapseSosSlides, RELAPSE_NUDGES, patternMessage, relapseCards } from './relapse.js';
 const VERSES_BY_KEY = k => VERSES[k];
 
 const $app = document.getElementById('app');
@@ -470,7 +470,7 @@ function viewProgreso() {
 function viewDinero() {
   const s = S.get(), now = Date.now(), p = s.profile, cur = esc(p.currency);
   const daily = E.dailySaving(p), bal = E.balance(s, now);
-  const saved = E.moneySaved(E.lifetimeMs(s, now), p), spent = E.spentTotal(s);
+  const saved = E.savedMoney(s, now), spent = E.spentTotal(s);
   const plan = E.goalPlan(s, now), bought = s.goals.filter(g => g.boughtAt);
   const m = n => `${n.toFixed(n < 100 ? 2 : 0)} ${cur}`;
   const horizons = [['1 semana', 7], ['1 mes', 30], ['3 meses', 91], ['6 meses', 182], ['1 año', 365], ['5 años', 1825], ['10 años', 3650]];
@@ -483,7 +483,7 @@ function viewDinero() {
     body = `<section class="card hero">
         <div class="muted">Disponible para gastar</div>
         <div class="clock bignum" style="margin:6px 0"><div class="u"><b id="bal-live" style="font-size:46px;color:var(--lime)">${m(bal)}</b></div></div>
-        <div class="muted small">Ahorrado en total ${m(saved)}${spent - E.relapseSpent(s) > 0 ? ` · gastado en metas ${m(spent - E.relapseSpent(s))}` : ''}${E.relapseSpent(s) > 0 ? ` · paquetes en recaídas ${m(E.relapseSpent(s))}` : ''}</div>
+        <div class="muted small">Ahorrado en total ${m(saved)} (${E.savedPacks(s, now)} ${E.savedPacks(s, now) === 1 ? 'paquete' : 'paquetes'} sin comprar)${spent - E.relapseSpent(s) > 0 ? ` · gastado en metas ${m(spent - E.relapseSpent(s))}` : ''}${E.relapseSpent(s) > 0 ? ` · paquetes en recaídas ${m(E.relapseSpent(s))}` : ''}</div>
       </section>
       <div class="grid2" style="margin-bottom:10px">
         <div class="stat"><b>${m(daily)}</b><span>al día</span></div><div class="stat"><b>${m(daily * 7)}</b><span>a la semana</span></div>
@@ -582,6 +582,9 @@ function viewYo() {
     </div>
     <label>Último cigarrillo (inicio de la racha)</label>
     <input type="datetime-local" id="p-quit" value="${toLocalInput(s.quitAt)}" max="${toLocalInput(now)}">
+    <label>Cigarros que quedaban en el paquete al dejarlo</label>
+    <input type="number" id="p-left" min="0" value="${s.packLeft || 0}">
+    <p class="muted small">0 si lo habías terminado: así, el primer paquete que no compras ya cuenta entero como ahorro.</p>
     <button class="btn ghost" id="p-save" style="margin-top:12px">Guardar cambios</button>`)}
 
   ${acc('slipbox', '🌱 Si has fumado', `<p class="muted">Regístralo sin culpa: no pierdes XP, logros ni tu mejor racha, solo se reinicia el reloj de la nicotina.</p>
@@ -904,6 +907,7 @@ const bindView = {
         s.profile = { ...s.profile,
           cigsPerDay: Math.max(1, +$('p-cigs').value || 20), packSize: Math.max(1, +$('p-size').value || 20),
           packPrice: Math.max(0, +$('p-price').value || 0), currency: $('p-cur').value.trim() || '€', years: Math.max(0, +$('p-years').value || 0) };
+        s.packLeft = Math.max(0, Math.floor(+$('p-left').value) || 0);
         if (q && q <= Date.now() && q !== s.quitAt) { s.quitAt = q; s.seen = {}; E.milestoneState(s, Date.now()).done.forEach(m => { s.seen[m.id] = true; }); }
       });
       rescheduleAll();
@@ -1023,6 +1027,9 @@ function renderSetup() {
       <label>¿Cuándo fue tu último cigarrillo?</label>
       <input type="datetime-local" id="s-quit" value="${toLocalInput(now)}" max="${toLocalInput(now)}">
       <p class="muted small">Si es ahora mismo, deja la hora tal cual.</p>
+      <label>Cigarros que quedaban en tu paquete al dejarlo</label>
+      <input type="number" id="s-left" min="0" value="0">
+      <p class="muted small">0 si lo habías terminado: así, el primer paquete que no compras ya cuenta entero como ahorro.</p>
       <label>Mi razón principal para dejarlo</label>
       <input id="s-reason" maxlength="120" placeholder="Ej.: quiero respirar bien y ahorrar">
     </section>
@@ -1038,7 +1045,7 @@ function renderSetup() {
     S.update(s => {
       s.profile = { cigsPerDay: Math.max(1, +$('s-cigs').value || 20), packSize: Math.max(1, +$('s-size').value || 20),
         packPrice: Math.max(0, +$('s-price').value || 0), currency: $('s-cur').value.trim() || '€', years: Math.max(0, +$('s-years').value || 0) };
-      s.quitAt = q; s.seen = {}; s.onboarded = true;
+      s.quitAt = q; s.packLeft = Math.max(0, Math.floor(+$('s-left').value) || 0); s.seen = {}; s.onboarded = true;
       E.milestoneState(s, Date.now()).done.forEach(m => { s.seen[m.id] = true; });
       const r = $('s-reason').value.trim(); if (r) s.reasons.push(r);
     });
@@ -1292,6 +1299,9 @@ function openResume() {
     <label style="text-align:left">¿Desde cuándo cuenta?</label>
     <input type="datetime-local" id="rs-at" value="${toLocalInput(r.lastAt)}" min="${toLocalInput(r.lastAt)}" max="${toLocalInput(now)}">
     <p class="muted small" style="text-align:left">Por defecto, desde tu último cigarro. Puedes mover la hora hacia delante si prefieres empezar más tarde.</p>
+    <label style="text-align:left;margin-top:8px">Cigarros que te quedan en el paquete</label>
+    <input type="number" id="rs-left" min="0" value="${packLeftGuess(s)}">
+    <p class="muted small" style="text-align:left">Si lo terminaste, 0: el primer paquete que no compres contará entero como ahorro.</p>
     <button class="btn" id="rs-ok" style="margin-top:12px">Retomar mi contador</button>
     <button class="btn ghost" id="rs-cancel" style="margin-top:8px">Aún no</button>
   </div>`);
@@ -1301,7 +1311,7 @@ function openResume() {
     const v = new Date(document.getElementById('rs-at').value).getTime();
     const t = Date.now();
     S.update(st => {
-      S.resumeFromRelapse(st, t, v || r.lastAt);
+      S.resumeFromRelapse(st, t, v || r.lastAt, +document.getElementById('rs-left').value);
       E.milestoneState(st, t).done.forEach(m => { st.seen[m.id] = true; });
     });
     const left = E.elapsedMs(S.get(), t);
@@ -1493,7 +1503,7 @@ function tick() {
   set('st-hours', num(life / 3600000));
   set('bal-live', money(E.balance(s, now)));
   set('st-cigs', num(E.cigsAvoided(life, s.profile)));
-  set('st-money', money(E.moneySaved(life, s.profile)));
+  set('st-money', money(E.savedMoney(s, now)));
   set('st-life', E.formatLife(E.lifeRegainedMin(life, s.profile)));
   const lv = E.levelFromXp(E.totalXp(s, now));
   set('lvl-n', String(lv.level)); set('lvl-xp', `${num(E.totalXp(s, now))} XP`);
