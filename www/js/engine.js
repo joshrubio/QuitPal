@@ -1,0 +1,368 @@
+import { MENTE } from './reflections.js';
+import { MILESTONES, PHASES, ACHIEVEMENTS, LEVEL_NAMES, STAGES, QUESTS, EVAL_METRICS, DOMAINS } from './data.js';
+
+export const MIN = 60000;
+export const DAY = 86400000;
+export const LIFE_MIN_PER_CIG = 11; // estimación comúnmente citada (Shaw et al.); orientativa
+
+export function dateKey(ts) {
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export function elapsedMs(state, now) {
+  return state.quitAt ? Math.max(0, now - state.quitAt) : 0;
+}
+
+export function attemptsMs(state) {
+  return state.attempts.reduce((a, t) => a + t.ms, 0);
+}
+
+export function lifetimeMs(state, now) {
+  return attemptsMs(state) + elapsedMs(state, now);
+}
+
+export function phaseFor(days) {
+  return PHASES.find(p => days >= p.from && days < p.to) || PHASES[PHASES.length - 1];
+}
+
+export function stageFor(days) {
+  let s = STAGES[0];
+  for (const st of STAGES) if (days >= st.fromDays) s = st;
+  return s;
+}
+
+/** 0..1 de salud pulmonar visual (escala logarítmica, rápida al principio). */
+export function lungHealth(days) {
+  return Math.min(1, Math.log10(1 + Math.max(0, days)) / Math.log10(1 + 365));
+}
+
+export function milestoneState(state, now) {
+  const el = elapsedMs(state, now) / MIN;
+  const done = MILESTONES.filter(m => m.min <= el);
+  const next = MILESTONES.find(m => m.min > el) || null;
+  const prev = done.length ? done[done.length - 1] : null;
+  return { done, next, prev, el };
+}
+
+export function nextProgress(state, now) {
+  const { next, prev, el } = milestoneState(state, now);
+  if (!next) return { pct: 1, remainingMs: 0 };
+  const from = prev ? prev.min : 0;
+  return { pct: (el - from) / (next.min - from), remainingMs: (next.min - el) * MIN };
+}
+
+export function cigsAvoided(ms, profile) {
+  return (ms / DAY) * profile.cigsPerDay;
+}
+
+export function moneySaved(ms, profile) {
+  return (cigsAvoided(ms, profile) / profile.packSize) * profile.packPrice;
+}
+
+export function lifeRegainedMin(ms, profile) {
+  return cigsAvoided(ms, profile) * LIFE_MIN_PER_CIG;
+}
+
+/** Fracción de la nicotina previa que queda en sangre (vida media ~2 h). */
+export function nicotineLeft(hours) {
+  return Math.pow(0.5, hours / 2);
+}
+
+/** Fracción del monóxido de carbono previo que queda (vida media ~5 h en reposo). */
+export function coLeft(hours) {
+  return Math.pow(0.5, hours / 5);
+}
+
+/** Intensidad orientativa 0–100 del deseo físico por día desde el último cigarro. */
+export function physicalCraving(d) {
+  if (d < 0) return 0;
+  if (d <= 2.5) return 55 + 45 * (d / 2.5);
+  if (d >= 21) return 0;
+  return 100 * Math.pow(1 - (d - 2.5) / 18.5, 1.6);
+}
+
+/** Intensidad orientativa 0–100 del deseo psicológico (hábito/gatillos). */
+export function psychCraving(d) {
+  if (d < 0) return 0;
+  return 78 * Math.exp(-d / 32);
+}
+
+export function levelFromXp(xp) {
+  // Nivel n requiere 40·(n-1)^1.6 XP acumulados. Nivel 1 = 0 XP.
+  let n = 1;
+  while (xpForLevel(n + 1) <= xp) n++;
+  const cur = xpForLevel(n), nxt = xpForLevel(n + 1);
+  return { level: n, cur, next: nxt, pct: (xp - cur) / (nxt - cur), name: levelName(n) };
+}
+
+export function xpForLevel(n) {
+  return n <= 1 ? 0 : Math.round(40 * Math.pow(n - 1, 1.6));
+}
+
+export function levelName(n) {
+  let name = LEVEL_NAMES[0][1];
+  for (const [from, nm] of LEVEL_NAMES) if (n >= from) name = nm;
+  return name;
+}
+
+export function milestoneXp(ms) {
+  const min = ms / MIN;
+  return MILESTONES.filter(m => m.min <= min).reduce((a, m) => a + m.xp, 0);
+}
+
+export function earnedAchXp(state) {
+  return ACHIEVEMENTS.filter(a => state.earned[a.id]).reduce((a, x) => a + x.xp, 0);
+}
+
+export function totalXp(state, now) {
+  return state.xpBanked + milestoneXp(elapsedMs(state, now)) + state.xpEvents + earnedAchXp(state);
+}
+
+export function xpMultiplier(state, now) {
+  return phaseFor(elapsedMs(state, now) / DAY).xpMult;
+}
+
+/** Días consecutivos con check-in terminando hoy (o ayer, si hoy aún no lo hizo). */
+export function checkinStreak(checkins, now) {
+  let streak = 0;
+  let t = now;
+  if (!checkins[dateKey(t)]) t -= DAY;
+  while (checkins[dateKey(t)]) { streak++; t -= DAY; }
+  return streak;
+}
+
+export function dailyQuests(day, state, now) {
+  // día de racha (0..) determina la rotación; sin quitAt, se usa el día del calendario.
+  const idx = state.quitAt ? Math.floor(elapsedMs(state, now) / DAY) : Math.floor(now / DAY);
+  const pick = (arr, off) => arr[(idx + off) % arr.length];
+  return [pick(QUESTS.cuerpo, 0), pick(QUESTS.mente, 1), pick(QUESTS.ritual, 2)];
+}
+
+export function perfectDays(state) {
+  return Object.values(state.quests).filter(q => q && q.done >= 3).length;
+}
+
+/* ---------- evolución del personaje ---------- */
+const hill = (d, half, k) => d <= 0 ? 0 : Math.pow(d, k) / (Math.pow(d, k) + Math.pow(half, k));
+
+/** Días "efectivos": el cuerpo recuerda parte de tu mejor racha anterior tras una recaída. */
+export function effectiveDays(state, now) {
+  const cur = elapsedMs(state, now) / DAY;
+  const best = state.attempts.reduce((a, t) => Math.max(a, t.ms), 0) / DAY;
+  return Math.max(cur, 0.4 * best);
+}
+
+export function questDomainCounts(state) {
+  const dom = {};
+  QUESTS_BY_ID();
+  for (const day of Object.values(state.quests)) {
+    for (const id of Object.keys((day && day.ids) || {})) {
+      const d = _qdom[id];
+      if (d) dom[d] = (dom[d] || 0) + 1;
+    }
+  }
+  return dom;
+}
+let _qdom = null;
+function QUESTS_BY_ID() {
+  if (_qdom) return;
+  _qdom = {};
+  Object.values(QUESTS).flat().forEach(q => { _qdom[q.id] = q.dom; });
+}
+
+/** Puntuación 0..1 de cada dimensión del personaje. */
+export function domainScores(state, now) {
+  const d = effectiveDays(state, now);
+  const qc = questDomainCounts(state);
+  const out = {};
+  for (const dm of DOMAINS) {
+    const base = hill(d, dm.half, dm.k);
+    const bonus = Math.min(dm.qw, (qc[dm.id] || 0) * 0.01);
+    out[dm.id] = Math.max(0, Math.min(1, base * (1 - dm.qw * 0.5) + bonus + (base > 0 ? dm.qw * 0.5 * base : 0)));
+  }
+  return out;
+}
+
+/* ---------- dinero ---------- */
+export function dailySaving(p) { return (p.cigsPerDay / p.packSize) * p.packPrice; }
+
+export function spentTotal(state) {
+  return state.goals.filter(g => g.boughtAt).reduce((a, g) => a + g.price, 0);
+}
+
+/** Dinero disponible: todo lo ahorrado menos lo gastado en metas compradas. */
+export function balance(state, now) {
+  return state.profile ? moneySaved(lifetimeMs(state, now), state.profile) - spentTotal(state) : 0;
+}
+
+export function projectBalance(state, now, ts) {
+  if (!state.profile) return 0;
+  const days = Math.max(0, (ts - now) / DAY);
+  return balance(state, now) + (state.quitAt ? days * dailySaving(state.profile) : 0);
+}
+
+/** Fecha (ms) en la que habrá `amount` disponible, o null si no se ahorra nada. */
+export function dateForAmount(state, now, amount) {
+  const b = balance(state, now);
+  if (b >= amount) return now;
+  if (!state.profile || !state.quitAt) return null;
+  const r = dailySaving(state.profile);
+  if (!(r > 0)) return null;
+  return now + ((amount - b) / r) * DAY;
+}
+
+/** Metas pendientes en orden: fecha individual y fecha acumulada si se compran una tras otra. */
+export function goalPlan(state, now) {
+  let cum = 0;
+  return state.goals.filter(g => !g.boughtAt).map(g => {
+    cum += g.price;
+    return { goal: g, own: dateForAmount(state, now, g.price), seq: dateForAmount(state, now, cum), cum };
+  });
+}
+
+/* ---------- retrospectiva: perdido vs ganado ---------- */
+export const SMOKE_MIN_PER_CIG = 6; // minutos aproximados que lleva fumar un cigarrillo
+
+export function smokeFreeIntervals(state, now) {
+  const iv = state.attempts.map(a => [a.start, a.end]);
+  if (state.quitAt) iv.push([state.quitAt, now]);
+  return iv;
+}
+
+/** Instante estimado en que empezó a fumar (primer intento menos los años declarados). */
+export function smokingStart(state, now) {
+  const iv = smokeFreeIntervals(state, now);
+  if (!iv.length) return null;
+  const firstQuit = Math.min(...iv.map(i => i[0]));
+  return firstQuit - ((state.profile && state.profile.years) || 0) * 365 * DAY;
+}
+
+/** Coste de pasar `ms` fumando (o lo evitado si ese tiempo fue libre) con el hábito actual. */
+export function costOf(ms, profile) {
+  const cigs = (ms / DAY) * profile.cigsPerDay;
+  return {
+    cigs,
+    money: (cigs / profile.packSize) * profile.packPrice,
+    hours: (cigs * SMOKE_MIN_PER_CIG) / 60,
+    lifeMin: cigs * LIFE_MIN_PER_CIG,
+  };
+}
+
+/** Reparte un periodo en tiempo fumando y tiempo libre. Devuelve null si no hay datos en ese rango. */
+export function periodBreakdown(state, from, to, now) {
+  if (!state.profile) return null;
+  const origin = smokingStart(state, now);
+  if (origin === null) return null;
+  const a = Math.max(from, origin), b = Math.min(to, now);
+  if (b <= a) return null;
+  let free = 0;
+  for (const [s, e] of smokeFreeIntervals(state, now)) free += Math.max(0, Math.min(e, b) - Math.max(s, a));
+  const total = b - a, smoking = total - free;
+  return { from: a, to: b, total, free, smoking, lost: costOf(smoking, state.profile), gained: costOf(free, state.profile), wouldHave: costOf(total, state.profile) };
+}
+
+export function yearComparison(profile) {
+  return costOf(365 * DAY, profile);
+}
+
+/** Lo que costó fumar durante los años declarados antes de dejarlo. */
+export function smokingHistoryCost(state) {
+  const y = (state.profile && state.profile.years) || 0;
+  return y > 0 ? costOf(y * 365 * DAY, state.profile) : null;
+}
+
+/* ---------- autoevaluación ---------- */
+export function evalSeries(state, k) {
+  return Object.entries(state.evals)
+    .map(([key, e]) => ({ key, t: e.t, v: e[k] }))
+    .filter(x => x.v)
+    .sort((a, b) => a.t - b.t);
+}
+
+export function evalDelta(state, k) {
+  const s = evalSeries(state, k);
+  return s.length >= 2 ? s[s.length - 1].v - s[0].v : 0;
+}
+
+export function reflectionStats(state, now) {
+  const recs = Object.entries(state.reflections || {});
+  const days = new Set(recs.map(([k]) => k.split('#')[0]));
+  let streak = 0, t = now;
+  if (!days.has(dateKey(t))) t -= DAY;
+  while (days.has(dateKey(t))) { streak++; t -= DAY; }
+  const menteIds = new Set(recs.filter(([, r]) => r.kind === 'mente').map(([, r]) => r.id));
+  return {
+    reflRead: recs.length,
+    reflFe: recs.filter(([, r]) => r.kind === 'fe').length,
+    reflMente: recs.filter(([, r]) => r.kind === 'mente').length,
+    reflStreak: streak,
+    fortress: menteIds.size / MENTE.length,
+  };
+}
+
+export function stats(state, now) {
+  const deltas = EVAL_METRICS.map(m => evalDelta(state, m.k));
+  const main = ['breath', 'sleep', 'energy'].map(k => evalDelta(state, k));
+  const life = lifetimeMs(state, now);
+  const cur = elapsedMs(state, now);
+  const best = state.attempts.reduce((a, t) => Math.max(a, t.ms), 0);
+  return {
+    cravings: state.cravings.length,
+    checkins: Object.keys(state.checkins).length,
+    checkinStreak: checkinStreak(state.checkins, now),
+    perfectDays: perfectDays(state),
+    cigs: state.profile ? cigsAvoided(life, state.profile) : 0,
+    money: state.profile ? moneySaved(life, state.profile) : 0,
+    lifeMin: state.profile ? lifeRegainedMin(life, state.profile) : 0,
+    reasons: state.reasons.length,
+    breaths: state.breaths,
+    attempts: state.attempts.length,
+    domains: domainScores(state, now),
+    retro: !!state.retro,
+    ...reflectionStats(state, now),
+    evals: Object.keys(state.evals).length,
+    maxDelta: Math.max(0, ...deltas),
+    mainUp: main.every(d => d >= 1),
+    goalsCreated: state.goals.length,
+    goalsBought: state.goals.filter(g => g.boughtAt).length,
+    currentMin: cur / MIN,
+    bestPrevMin: best / MIN,
+  };
+}
+
+/** Devuelve los logros recién cumplidos (no modifica el estado). */
+export function newlyEarned(state, now) {
+  if (!state.profile) return [];
+  const s = stats(state, now);
+  return ACHIEVEMENTS.filter(a => !state.earned[a.id] && a.test(s));
+}
+
+/** Hitos de salud recién alcanzados (no modifica el estado). */
+export function newlySeen(state, now) {
+  const { done } = milestoneState(state, now);
+  return done.filter(m => !state.seen[m.id]);
+}
+
+export function formatDuration(ms, short = false) {
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const p = n => String(n).padStart(2, '0');
+  if (short) {
+    if (d >= 1) return `${d} d ${h} h`;
+    if (h >= 1) return `${h} h ${m} min`;
+    if (m >= 1) return `${m} min ${p(sec)} s`;
+    return `${sec} s`;
+  }
+  return { d, h, m, s: sec };
+}
+
+export function formatLife(min) {
+  if (min < 60) return `${Math.floor(min)} min`;
+  if (min < 1440) return `${(min / 60).toFixed(1).replace('.0', '')} h`;
+  return `${(min / 1440).toFixed(1).replace('.0', '')} días`;
+}

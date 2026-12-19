@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FE, MENTE, EVIDENCE, slotCount, reflectionFor, slotsForDate, upcomingSlots } from '../www/js/reflections.js';
+import { VERSES } from '../www/js/verses.js';
+
+test('toda reflexión de fe tiene pasaje con texto, y toda de mente tiene evidencia válida', () => {
+  for (const f of FE) { assert.ok(VERSES[f.v] && VERSES[f.v].text.length > 20, f.id); assert.ok(f.title && f.body && f.practice, f.id); }
+  for (const m of MENTE) { assert.ok(EVIDENCE[m.ev], m.id); assert.ok(m.title && m.body && m.practice, m.id); }
+  assert.equal(new Set([...FE, ...MENTE].map(x => x.id)).size, FE.length + MENTE.length);
+});
+
+test('3 reflexiones al día la primera semana, 2 la segunda y 1 después', () => {
+  assert.equal(slotCount(0), 3); assert.equal(slotCount(6), 3);
+  assert.equal(slotCount(7), 2); assert.equal(slotCount(13), 2);
+  assert.equal(slotCount(14), 1); assert.equal(slotCount(200), 1);
+});
+
+test('las reflexiones de los primeros 14 días no se repiten', () => {
+  const seen = new Set();
+  for (let d = 0; d < 14; d++) for (let s = 0; s < slotCount(d); s++) {
+    const r = reflectionFor(d, s, true);
+    assert.ok(!seen.has(r.id), `${d}/${s} ${r.id}`); seen.add(r.id);
+  }
+  assert.equal(seen.size, 21 + 14);
+});
+
+test('rotación posterior siempre devuelve contenido', () => {
+  for (let d = 14; d < 500; d++) assert.ok(reflectionFor(d, 0, true).title);
+  for (let d = 0; d < 60; d++) for (let s = 0; s < slotCount(d); s++) assert.equal(reflectionFor(d, s, false).kind, 'mente');
+});
+
+test('planificación: huecos futuros tras dejar de fumar', () => {
+  const quit = new Date(2026, 0, 10, 15, 0).getTime(); // 15:00: el hueco de las 8:30 y el de las 14:00 ya pasaron
+  const day0 = slotsForDate(new Date(2026, 0, 10), quit);
+  assert.equal(day0.length, 1);
+  assert.equal(new Date(day0[0].at).getHours(), 21);
+  const up = upcomingSlots(quit, 7, quit);
+  assert.ok(up.length >= 1 + 3 * 6 - 1);
+  assert.ok(up.every(s => s.at > quit));
+});

@@ -1,0 +1,85 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Dependencias
+        run: npm ci
+
+      - name: Tests
+        run: npm test
+
+      - name: Info de build
+        run: node scripts/write-build-info.mjs
+
+      - name: Sincronizar Capacitor
+        run: npx cap sync android
+
+      - name: Preparar firma
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/aire.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/aire.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sin secretos de firma: se usa una clave temporal. El APK no se podrá instalar encima de versiones anteriores."
+            keytool -genkeypair -keystore "$RUNNER_TEMP/tmp.jks" -alias tmp -keyalg RSA -keysize 2048 -validity 3650 -storepass tmppass1 -keypass tmppass1 -dname "CN=Aire temporal"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/tmp.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=tmppass1" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=tmp" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=tmppass1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Compilar APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PversionCodeOverride=${{ github.run_number }} -PversionNameOverride=1.0.${{ github.run_number }}
+
+      - name: Preparar release
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Aire.apk
+
+      - name: Publicar en el release "latest"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest dist/Aire.apk \
+            --title "Aire (build ${{ github.run_number }})" \
+            --notes "build: ${{ github.run_number }}
+          commit: ${{ github.sha }}
+          Descarga Aire.apk e instálalo en tu móvil. Se actualiza solo con cada push." \
+            --target ${{ github.sha }} --latest
