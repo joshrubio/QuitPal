@@ -15,6 +15,7 @@ export const AREAS = {
   cerebro: { icon: '🧠', label: 'Cerebro' },
   rendimiento: { icon: '🚀', label: 'Rendimiento y recuperación' },
   riesgo: { icon: '🛡️', label: 'Riesgo de enfermedades' },
+  vida: { icon: '🌟', label: 'Actividades y vida diaria' },
 };
 
 export const HEALTH = [
@@ -173,7 +174,60 @@ export const HEALTH = [
     body: 'En el Lung Health Study, en el año posterior a dejarlo el volumen espiratorio (FEV1) mejoró unos 47 mL (cerca de un 2 %), y después quienes se mantuvieron sin fumar perdían función pulmonar a la mitad de ritmo que los que seguían fumando, parecido al de los no fumadores. El beneficio se vio incluso con mucha edad, mucho tabaco o mala función previa. Recaer y volver a dejarlo ayuda menos que mantenerse; y reducir sin dejar tiene un efecto pequeño e imprevisible. Por eso conviene mantener la regla de «ni una calada».',
     practice: 'Si tienes tos o falta de aire persistente, pide una espirometría: es sencilla y marca tu punto de partida.',
     src: 'Lung Health Study (Anthonisen et al.)' },
+  { id: 'h32', area: 'vida', min: 60 * D, icon: '🎤', ev: 'limitada',
+    title: 'Voz: cantar, hablar y predicar sin raspera',
+    body: 'El humo irrita y reseca las cuerdas vocales, y con los años puede hincharlas (edema de Reinke), lo que vuelve la voz más grave y ronca. Dejar de fumar es el primer paso del tratamiento: en casos leves la hinchazón puede revertir, y en los avanzados suele hacer falta cirugía, que funciona mejor si no se vuelve a fumar. La recuperación no siempre es completa, y por eso cuanto antes lo dejes, más margen tiene tu voz. No encontré estudios sobre la voz de exfumadores sin esa lesión: la mejoría cotidiana es lo que cuentan quienes lo dejan, no un dato medido.',
+    practice: 'Hoy bebe agua a sorbos y hidrata tu voz antes de cantar, hablar mucho o dirigir un grupo. Si la ronquera dura más de 3 semanas, consulta.',
+    src: 'Cleveland Clinic · Weill Cornell Voice Center', url: 'https://my.clevelandclinic.org/health/diseases/reinkes-edema' },
+  { id: 'h33', area: 'vida', min: 14 * D, icon: '🏠', ev: 'moderada',
+    title: 'Tu casa y los tuyos: respiran mejor',
+    body: 'El humo ajeno aumenta en los niños las infecciones de oído, los resfriados con tos y la neumonía, y empeora el asma. Los restos que quedan en cortinas, sofás y ropa (humo de tercera mano) también les afectan, por eso conviene airear y lavar. Que tú dejes de fumar quita la fuente de humo en casa. Las fuentes que revisé no cuantifican cuánto bajan las infecciones tras dejarlo, pero la dirección es clara y es de las mejoras que otros sienten antes que tú.',
+    practice: 'Lava cortinas y fundas y ventila bien el coche. Decide hoy que tu casa y tu coche son zonas sin humo para siempre.',
+    src: 'CDC · KidsHealth', url: 'https://kidshealth.org/en/parents/smoking-asthma.html' },
+  { id: 'h34', area: 'vida', min: 90 * D, icon: '🦷', ev: 'limitada',
+    title: 'Dentista: encías, tratamientos e implantes',
+    body: 'El tabaco empeora la enfermedad de las encías y los resultados de los tratamientos dentales. En un metaanálisis, los implantes en fumadores fallaban más que en no fumadores (OR ≈ 2,4). Tras dejarlo la evidencia es más escasa: una revisión sistemática de 2022 halló resultados mixtos en periodonto, y faltan datos sobre implantes. Aun así, los dentistas recomiendan dejarlo antes de cualquier tratamiento serio.',
+    practice: 'Pide revisión dental y cuéntale al dentista que ya llevas un tiempo sin fumar: ajusta el plan.',
+    src: 'Revisión sistemática 2022 (Dentistry Journal)', url: 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9497918/' },
 ];
+
+/** «Qué pasa por dentro»: explicación del mecanismo de cada ficha. */
+const WHY = {
+  h01: 'El humo deja alquitranes y nicotina que se depositan en la piel, el pelo y los tejidos. Al no renovar esa capa cada día, lo ya depositado se va con los lavados y no se añade más.',
+  h02: 'El humo reseca la mucosa de la boca, reduce la saliva y mancha la lengua, lo que favorece las bacterias que causan mal olor. Sin humo la saliva vuelve a limpiar y la boca se rehidrata.',
+  h03: 'Parte de los compuestos del humo se eliminan por la piel y el sudor y se pegan al pelo y la ropa. Al dejar de añadirlos, lo acumulado se va eliminando con el aseo y la ropa lavada.',
+  h04: 'Los cilios son pelillos microscópicos que barren el moco de los bronquios. El humo los paraliza y, al dejarlo, se reactivan: por eso empiezas a expulsar moco acumulado y toses más durante un tiempo, hasta que las vías quedan limpias.',
+  h06: 'La nicotina activa la adrenalina, que estrecha los vasos pequeños, sobre todo en manos y pies, y el monóxido de carbono reduce el oxígeno que llega. Sin nicotina los vasos se relajan y la sangre vuelve a llegar a las puntas.',
+  h07: 'Regular la temperatura depende de abrir y cerrar los vasos de la piel. La nicotina los mantiene estrechados; al dejarla, vuelven a responder al frío y al calor.',
+  h08: 'El humo reduce el riego y el oxígeno de la piel y acelera la rotura de colágeno y elastina. Con mejor circulación llegan de nuevo oxígeno y nutrientes, y la piel recupera color; las arrugas ya formadas no se deshacen.',
+  h09: 'La nicotina estrecha los vasos de la encía y oculta la inflamación (sangran menos de lo que deberían). Al dejarla vuelve el riego y la inflamación que estaba escondida se hace visible: por eso puede sangrar un poco, y a las pocas semanas mejora con higiene.',
+  h10: 'Las manchas vienen del alquitrán y la nicotina que se pegan al esmalte. Dejar de fumar impide manchas nuevas; las ya hechas se retiran con limpieza profesional o blanqueamiento.',
+  h11: 'El humo produce radicales libres (estrés oxidativo) y daña los diminutos vasos que alimentan el folículo del pelo. Sin esa agresión, el folículo recibe más riego y se frena el daño; no es un tratamiento contra la calvicie.',
+  h12: 'La nicotina eleva las hormonas del estrés y dificulta que las células respondan a la insulina. Al dejarla esa respuesta mejora, aunque el aumento de peso puede compensarlo durante un tiempo.',
+  h13: 'La nicotina acelera un poco el metabolismo y frena el apetito. Sin ella ambos efectos desaparecen, la comida vuelve a saber mejor y el cuerpo gasta algo menos. Por eso conviene moverte más al mismo tiempo.',
+  h14: 'El humo daña las partículas HDL y las vuelve menos eficaces para limpiar la grasa de las arterias. Al dejarlo, el HDL se recupera en meses.',
+  h15: 'El monóxido de carbono del humo se une a la hemoglobina con una afinidad unas 200 veces mayor que el oxígeno, y deja menos oxígeno disponible. Se elimina con una vida media de unas 4 horas en reposo, así que en uno o dos días la sangre transporta oxígeno con normalidad.',
+  h16: 'Con nicotina diaria el cerebro fabrica muchos más receptores de nicotina para compensar. Al dejarla, esos receptores sobrantes se desactivan poco a poco (en 6–12 semanas), y con ellos baja el deseo físico.',
+  h17: 'El humo daña los vasos que riegan el cerebro, causa inflamación y estrés oxidativo y baja el oxígeno. Sin esa agresión continua, el cerebro deja de acumular ese daño y se frena el deterioro.',
+  h18: 'Dejar de fumar reduce la inflamación de las vías, los cilios recuperan su función y baja la mucosidad. Por eso mejora la capacidad pulmonar hasta alrededor de un 30 % en pocos meses (los alvéolos destruidos no se regeneran).',
+  h19: 'Tus músculos reciben menos oxígeno cuando parte de tu hemoglobina está ocupada por monóxido de carbono, y el humo los agota antes. Al desaparecer el monóxido, llegan más oxígeno y más resistencia.',
+  h20: 'La nicotina es un estimulante: sin ella el cerebro tarda unas semanas en reajustar sus niveles de dopamina y de alerta, y mientras tanto puedes sentir cansancio o dormir peor.',
+  h21: 'El rendimiento depende del oxígeno que llega al músculo. Con menos monóxido, vías más despejadas y vasos más flexibles, el cuerpo transporta y usa más oxígeno al mismo esfuerzo.',
+  h22: 'La nicotina mejora un poco la atención a corto plazo sobre todo porque alivia su propia abstinencia; a largo plazo, el daño vascular y el estrés oxidativo perjudican la memoria. Al dejarlo, el cerebro pasa de depender de dosis a funcionar de forma estable.',
+  h23: 'Menos daño en los vasos pequeños del cerebro y menos inflamación significan que las neuronas reciben mejor riego y se desgastan más despacio.',
+  h24: 'La nicotina estimula el cerebro y fragmenta el sueño. Al dejarla, las primeras semanas pueden ser peores por la abstinencia, y después la arquitectura del sueño se normaliza.',
+  h25: 'La erección depende del óxido nítrico, que dilata los vasos del pene; el humo daña el revestimiento de los vasos y lo reduce. También genera estrés oxidativo que daña el ADN de los espermatozoides.',
+  h26: 'Para cicatrizar hace falta riego y oxígeno. La nicotina estrecha los vasos y el monóxido de carbono quita oxígeno a la sangre, así que la zona recibe menos recursos para formar tejido nuevo.',
+  h27: 'Con menos infecciones y problemas respiratorios y más energía, hay menos motivos para faltar al trabajo, y además se eliminan las pausas para fumar. En el estudio, las ausencias bajaban año a año.',
+  h28: 'Cada año sin fumar es un año sin sumar nuevo daño en arterias, pulmones y ADN, y el cuerpo repara una parte del anterior. Por eso cuanto antes lo dejes, más años de vida recuperas.',
+  h29: 'El humo contiene sustancias cancerígenas (nitrosaminas, hidrocarburos) que dañan el ADN. Al dejarlo no se producen nuevas mutaciones y los tejidos que se renuevan rápido, como la boca y la garganta, sustituyen antes las células dañadas; el pulmón se renueva más despacio.',
+  h30: 'El humo daña el revestimiento de las arterias, aumenta la inflamación y hace las plaquetas más pegajosas, lo que favorece los coágulos. Al dejarlo la coagulación y la inflamación bajan pronto, aunque las placas formadas tardan más en estabilizarse.',
+  h31: 'En la EPOC la inflamación continua destruye las paredes de los alvéolos y las vías. Al dejar de fumar se retira ese estímulo, así que la función se pierde al ritmo normal de la edad; el tejido ya destruido no se recupera, por eso importa dejarlo pronto.',
+  h32: 'El humo irrita directamente las cuerdas vocales, que están cubiertas por una capa delicada de mucosa. Sin el irritante, la inflamación baja y la mucosa puede recuperar su flexibilidad.',
+  h33: 'El humo ajeno contiene los mismos irritantes y sensibiliza las vías respiratorias de los niños, que son más pequeñas y respiran más rápido. Sin humo en casa, esa irritación desaparece.',
+  h34: 'El tabaco reduce el riego de la encía y debilita la defensa frente a las bacterias, lo que favorece la pérdida de hueso y el fallo de los tratamientos. Dejarlo mejora la cicatrización y la respuesta a la limpieza profunda.',
+};
+for (const h of HEALTH) if (WHY[h.id]) h.why = WHY[h.id];
 
 /** Entradas ya alcanzadas con `ms` de racha, de la más reciente a la más antigua. */
 export function reached(ms) {

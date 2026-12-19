@@ -228,6 +228,7 @@ nav button.on i { filter: none; }
 /* reflexiones y fortaleza */
 .verse { margin: 12px 0; padding: 12px 14px; border-left: 4px solid var(--gold); background: #fbf3cf; border-radius: 0 16px 16px 0; font-style: italic; line-height: 1.5; }
 .verse cite { display: block; margin-top: 8px; font-style: normal; font-size: 12px; color: #8a6a00; }
+.why { margin-top: 12px; padding: 12px; border-radius: 16px; background: #e6eef7; font-size: 14px; }
 .practice { margin-top: 12px; padding: 12px; border-radius: 16px; background: #dfecb4; font-size: 14px; }
 .bricks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .bricks i { width: 22px; height: 12px; border-radius: 4px; background: var(--bg2); }

@@ -119,6 +119,7 @@ function openReflection(sl) {
       <h3 style="font-size:22px">${esc(sl.title)}</h3>
       ${sl.verse ? `<blockquote class="verse">${esc(sl.verse.text)}<cite>${esc(sl.verse.ref)} · Reina-Valera 1909</cite></blockquote>` : ''}
       <p>${esc(sl.body)}</p>
+      ${sl.why ? `<div class="why"><b>⚙️ Qué pasa por dentro</b><br>${esc(sl.why)}</div>` : ''}
       <div class="practice"><b>Para hoy</b><br>${esc(sl.practice)}</div>
       ${sl.ev ? `<p class="muted small" style="margin-top:12px"><span class="tag">${esc(EVIDENCE[sl.ev])}</span>${sl.src ? ` · ${sl.url ? `<a href="${esc(sl.url)}" target="_blank" rel="noopener" style="color:var(--blue)">${esc(sl.src)}</a>` : esc(sl.src)}` : ''}</p>` : ''}
     </div>
