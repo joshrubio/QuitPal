@@ -18,7 +18,7 @@ Los datos de salud son orientativos y la app no sustituye el consejo médico.
 
 ## Instalar en el móvil (Android)
 
-1. Abre en el móvil: `https://github.com/joshrubio/aire/releases/latest/download/QuitPal.apk`
+1. Abre en el móvil: `https://github.com/joshrubio/QuitPal/releases/latest/download/QuitPal.apk`
 2. Permite instalar apps desde el navegador cuando Android lo pida.
 3. Cada `git push` a `main` compila un APK nuevo y reemplaza el de esa URL. La app te avisa en Inicio cuando hay una versión nueva; basta descargarla e instalarla encima (se conservan tus datos).
 

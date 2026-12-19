@@ -3,8 +3,8 @@
 Última actualización: 2026-12-19. Para el siguiente agente: lee esto primero, luego `README.md` y `docs/BACKLOG.md`.
 
 ## Qué es
-App gamificada en español para dejar de fumar. Web (HTML/CSS/JS ES modules en `www/`, sin bundler) empaquetada con Capacitor 9 como APK Android (`app.aire.dejardefumar`). Usuario: fumador 10 años, recae siempre, cristiano. Repo público `joshrubio/aire`; cada push a `main` compila y publica `Aire.apk` en la release `latest`.
-Descarga estable: https://github.com/joshrubio/aire/releases/latest/download/Aire.apk
+App gamificada en español para dejar de fumar. Web (HTML/CSS/JS ES modules en `www/`, sin bundler) empaquetada con Capacitor 9 como APK Android (`app.aire.dejardefumar`). Usuario: fumador 10 años, recae siempre, cristiano. Repo público `joshrubio/QuitPal`; cada push a `main` compila y publica `QuitPal.apk` en la release `latest`.
+Descarga estable: https://github.com/joshrubio/QuitPal/releases/latest/download/QuitPal.apk
 
 ## Reglas del usuario (CLAUDE.md global)
 - Responder en español. Sin moralizar ni inventar prohibiciones.

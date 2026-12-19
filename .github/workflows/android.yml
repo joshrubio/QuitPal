@@ -61,7 +61,7 @@ jobs:
             echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
           else
             echo "::warning::Sin secretos de firma: se usa una clave temporal. El APK no se podrá instalar encima de versiones anteriores."
-            keytool -genkeypair -keystore "$RUNNER_TEMP/tmp.jks" -alias tmp -keyalg RSA -keysize 2048 -validity 3650 -storepass tmppass1 -keypass tmppass1 -dname "CN=Aire temporal"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/tmp.jks" -alias tmp -keyalg RSA -keysize 2048 -validity 3650 -storepass tmppass1 -keypass tmppass1 -dname "CN=QuitPal temporal"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/tmp.jks" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASSWORD=tmppass1" >> "$GITHUB_ENV"
             echo "KEY_ALIAS=tmp" >> "$GITHUB_ENV"
