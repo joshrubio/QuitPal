@@ -189,6 +189,26 @@ export const HEALTH = [
     body: 'El tabaco empeora la enfermedad de las encías y los resultados de los tratamientos dentales. En un metaanálisis, los implantes en fumadores fallaban más que en no fumadores (OR ≈ 2,4). Tras dejarlo la evidencia es más escasa: una revisión sistemática de 2022 halló resultados mixtos en periodonto, y faltan datos sobre implantes. Aun así, los dentistas recomiendan dejarlo antes de cualquier tratamiento serio.',
     practice: 'Pide revisión dental y cuéntale al dentista que ya llevas un tiempo sin fumar: ajusta el plan.',
     src: 'Revisión sistemática 2022 (Dentistry Journal)', url: 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9497918/' },
+  { id: 'h35', area: 'vida', min: 14 * D, icon: '🍽️', ev: 'practica',
+    title: 'Cocinar y comer: sabores que volvías a notar',
+    body: 'Gusto y olfato son de lo primero que se recupera: muchos exfumadores notan sabores y olores más intensos en pocas semanas. Es una buena oportunidad para cocinar, probar especias y comer con calma. Ojo con el apetito: sabe mejor y apetece más, así que conviene tener a mano fruta, frutos secos y agua para no compensar con calorías.',
+    practice: 'Esta semana cocina un plato nuevo con especias y come sentado, sin pantallas, notando el sabor.',
+    src: 'NHS: beneficios de dejar de fumar', url: 'https://www.nhs.uk/better-health/quit-smoking/why-quit-smoking/benefits-of-quitting-smoking' },
+  { id: 'h36', area: 'vida', min: 60 * D, icon: '😌', ev: 'solida',
+    title: 'Estado de ánimo: menos ansiedad y estrés que fumando',
+    body: 'Fumar da la sensación de calmar, pero lo que calma es aliviar la abstinencia que el propio tabaco crea. Un metaanálisis de 26 estudios (BMJ, 2014) halló que, pasadas unas semanas, quienes dejaron de fumar tenían menos ansiedad, depresión y estrés que quienes siguieron, y más bienestar y calidad de vida. El bache de los primeros días es parte del proceso, no el estado final.',
+    practice: 'Cuando notes tensión, haz 5 respiraciones lentas y después sal a caminar 5 minutos. Anota cómo te sientes al terminar.',
+    src: 'Taylor et al., 2014 (BMJ)', url: 'https://www.bmj.com/content/348/bmj.g1151' },
+  { id: 'h37', area: 'vida', min: 30 * D, icon: '🤰', ev: 'moderada',
+    title: 'Embarazo y bebés: cuanto antes, mejor, pero nunca es tarde',
+    body: 'Fumar durante el embarazo aumenta el riesgo de aborto, parto prematuro, bajo peso al nacer y otras complicaciones. Las guías sanitarias coinciden en que dejarlo reduce esos riesgos y que, aunque cuanto antes mejor, dejarlo en cualquier momento del embarazo ayuda. Si tú o tu pareja estáis buscando embarazo, es uno de los mejores momentos para dejarlo, y también protege al bebé del humo después del parto.',
+    practice: 'Si hay un embarazo en el horizonte, díselo a tu médico: puede ofrecerte apoyo seguro adaptado a esa situación.',
+    src: 'NHS: dejar de fumar en el embarazo', url: 'https://www.nhs.uk/pregnancy/keeping-well/stop-smoking/' },
+  { id: 'h38', area: 'vida', min: 21 * D, icon: '💞', ev: 'practica',
+    title: 'Relaciones y vida social: aliento, piel y tiempo para ti',
+    body: 'Sin tabaco desaparece el olor en el aliento, el pelo y la ropa, los dientes dejan de mancharse y la piel gana luz. Además dejas de interrumpir planes para salir a fumar y de esconder el hábito. Muchos exfumadores cuentan que se sienten más cómodos de cerca y con más ganas de planes activos. Es un beneficio que otras personas notan antes que tú.',
+    practice: 'Propón esta semana un plan activo con alguien que quieras: caminar, merendar fuera, una excursión corta.',
+    src: 'Relato frecuente · evidencia limitada' },
 ];
 
 /** «Qué pasa por dentro»: explicación del mecanismo de cada ficha. */
@@ -225,6 +245,10 @@ const WHY = {
   h31: 'En la EPOC la inflamación continua destruye las paredes de los alvéolos y las vías. Al dejar de fumar se retira ese estímulo, así que la función se pierde al ritmo normal de la edad; el tejido ya destruido no se recupera, por eso importa dejarlo pronto.',
   h32: 'El humo irrita directamente las cuerdas vocales, que están cubiertas por una capa delicada de mucosa. Sin el irritante, la inflamación baja y la mucosa puede recuperar su flexibilidad.',
   h33: 'El humo ajeno contiene los mismos irritantes y sensibiliza las vías respiratorias de los niños, que son más pequeñas y respiran más rápido. Sin humo en casa, esa irritación desaparece.',
+  h35: 'Las papilas gustativas y las células del olfato se renuevan, y el humo las irritaba y las cubría. Al dejar de exponerlas, vuelven a captar mejor los matices.',
+  h36: 'La nicotina provoca subidas y bajadas de dopamina: cuando baja, aparece la tensión que el siguiente cigarrillo alivia, y eso se vive como calma. Al dejarla, el cerebro deja de depender de ese ciclo y el ánimo se estabiliza con las semanas.',
+  h37: 'El monóxido de carbono y la nicotina reducen el oxígeno y el riego que llegan a la placenta, por lo que el bebé recibe menos para crecer. Dejarlo restituye ese suministro desde ese momento.',
+  h38: 'Casi todo lo que otros perciben viene del humo adherido y de los efectos en dientes y piel. Al dejarlo, esas señales desaparecen con los días y las semanas.',
   h34: 'El tabaco reduce el riego de la encía y debilita la defensa frente a las bacterias, lo que favorece la pérdida de hueso y el fallo de los tratamientos. Dejarlo mejora la cicatrización y la respuesta a la limpieza profunda.',
 };
 for (const h of HEALTH) if (WHY[h.id]) h.why = WHY[h.id];
