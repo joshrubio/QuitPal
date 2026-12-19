@@ -104,3 +104,24 @@ export function progressRing(pct) {
       stroke-dasharray="${(L * v).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 ${C} ${C})"/>
   </svg>`;
 }
+
+/** Ánimo (1-5) y estrés (1-5) por día. `series`: [{ key, mood, stress }] con null donde no hay registros. */
+export function moodChart(series) {
+  const W = 340, H = 160, L = 22, R = 8, T = 10, B = 24, n = series.length;
+  const x = i => L + (W - L - R) * (n <= 1 ? 0.5 : i / (n - 1));
+  const y = v => T + (H - T - B) * (1 - (v - 1) / 4);
+  const path = k => {
+    let d = '', pen = false;
+    series.forEach((p, i) => { if (p[k] == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)} `; pen = true; });
+    return d;
+  };
+  const dots = (k, c) => series.map((p, i) => (p[k] == null ? '' : `<circle cx="${x(i).toFixed(1)}" cy="${y(p[k]).toFixed(1)}" r="3.5" fill="${c}" stroke="#fffdf5"/>`)).join('');
+  const lab = i => { const d = new Date(series[i].t); return `${d.getDate()}/${d.getMonth() + 1}`; };
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Evolución diaria de tu ánimo y tu estrés">
+  ${[1, 2, 3, 4, 5].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3dcc2" stroke-width="1"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end" font-size="9" fill="#7a7563">${v}</text>`).join('')}
+  <path d="${path('stress')}" fill="none" stroke="#ff6b3d" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <path d="${path('mood')}" fill="none" stroke="#6f8f1a" stroke-width="2.5"/>
+  ${dots('stress', '#ff6b3d')}${dots('mood', '#6f8f1a')}
+  ${[0, Math.floor((n - 1) / 2), n - 1].map(i => `<text x="${x(i)}" y="${H - 7}" text-anchor="middle" font-size="9" fill="#7a7563">${lab(i)}</text>`).join('')}
+</svg>`;
+}

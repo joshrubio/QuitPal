@@ -21,6 +21,14 @@ export function demoState(days = 21, now = Date.now(), faith = true) {
     const t = now - i * E.DAY;
     s.checkins[E.dateKey(t)] = { mood: 3 + ((i + days) % 3), t };
   }
+  s.moods = [];
+  for (let i = Math.min(days, 14); i >= 1; i--) {
+    [[9, 3 + (i % 2)], [15, 3 + (i % 3 === 0 ? 1 : 0)], [21, 4]].forEach(([h, mood], j) => {
+      const t = new Date(now - i * E.DAY).setHours(h, 10 + i, 0, 0);
+      const stress = Math.max(1, Math.min(5, 4 - Math.floor((14 - i) / 5) + ((i + j) % 3 === 0 ? 1 : 0) - (j === 2 ? 1 : 0)));
+      s.moods.push({ t, mood: Math.min(5, mood + (days - i > 7 ? 1 : 0)), stress, urge: stress >= 4 ? (i % 2 ? 2 : 1) : 0, src: [['trabajo', 'familia', 'cuerpo'][(i + j) % 3]], note: '', ctx: '', free: true });
+    });
+  }
   for (let i = 1; i <= Math.min(days, 6); i++) s.quests[E.dateKey(now - i * E.DAY)] = { ids: {}, done: 3, bonus: true };
 
   [0.06, 0.5, 0.92].forEach((f, j) => {

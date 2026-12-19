@@ -159,6 +159,10 @@ export const ACHIEVEMENTS = [
   { id: 'k30',  cat: 'Constancia', icon: '💎', xp: 700, title: 'Mes de diamante',     hint: 'Check-in 30 días seguidos',          test: s => s.checkinStreak >= 30 },
   { id: 'k60',  cat: 'Constancia', icon: '🏅', xp: 1200, title: 'Dos meses de check-in', hint: 'Check-in 60 días seguidos',         test: s => s.checkinStreak >= 60 },
   { id: 'k90',  cat: 'Constancia', icon: '👑', xp: 2000, title: 'Trimestre de constancia', hint: 'Check-in 90 días seguidos',       test: s => s.checkinStreak >= 90 },
+  { id: 'em3',  cat: 'Constancia', icon: '🫀', xp: 40,  title: 'Escuchando el corazón', hint: 'Registra 3 momentos de ánimo',                  test: s => s.moodEntries >= 3 },
+  { id: 'em30', cat: 'Constancia', icon: '📈', xp: 250, title: 'Mapa del ánimo',        hint: 'Registra 30 momentos de ánimo',                 test: s => s.moodEntries >= 30 },
+  { id: 'es1',  cat: 'Constancia', icon: '🌤️', xp: 60,  title: 'Estrés sin humo',       hint: 'Pasa un momento de estrés alto sin fumar',       test: s => s.calmStress >= 1 },
+  { id: 'es10', cat: 'Constancia', icon: '⛰️', xp: 300, title: 'Hecho para la tormenta', hint: 'Pasa 10 momentos de estrés alto sin fumar',     test: s => s.calmStress >= 10 },
   { id: 'qd1',  cat: 'Constancia', icon: '✅', xp: 30,  title: 'Día perfecto',        hint: 'Completa las 3 misiones de un día',  test: s => s.perfectDays >= 1 },
   { id: 'qd30', cat: 'Constancia', icon: '🌠', xp: 600, title: 'Treinta días perfectos', hint: 'Completa las 3 misiones en 30 días', test: s => s.perfectDays >= 30 },
   { id: 'qd7',  cat: 'Constancia', icon: '🌟', xp: 200, title: 'Siete días perfectos', hint: 'Completa las 3 misiones en 7 días', test: s => s.perfectDays >= 7 },
@@ -306,6 +310,21 @@ export const MOODS = [
   { v: 3, e: '😐', t: 'Normal' },
   { v: 4, e: '🙂', t: 'Bien' },
   { v: 5, e: '😄', t: 'Genial' },
+];
+
+export const STRESS_LEVELS = [
+  { v: 1, t: 'Calmado' }, { v: 2, t: 'Tranquilo' }, { v: 3, t: 'Algo tenso' }, { v: 4, t: 'Estresado' }, { v: 5, t: 'Al límite' },
+];
+export const URGE_LEVELS = [{ v: 0, t: 'Ninguna' }, { v: 1, t: 'Algo' }, { v: 2, t: 'Muchas' }];
+export const MOOD_SOURCES = [
+  { k: 'trabajo', icon: '💼', label: 'Trabajo' }, { k: 'familia', icon: '🏠', label: 'Familia' }, { k: 'pareja', icon: '💞', label: 'Pareja' },
+  { k: 'amigos', icon: '🧑‍🤝‍🧑', label: 'Amigos' }, { k: 'dinero', icon: '💶', label: 'Dinero' }, { k: 'deberes', icon: '📋', label: 'Deberes' },
+  { k: 'salud', icon: '🩺', label: 'Salud' }, { k: 'soledad', icon: '🌧️', label: 'Soledad' }, { k: 'aburrimiento', icon: '🥱', label: 'Aburrimiento' },
+  { k: 'cuerpo', icon: '🫁', label: 'Abstinencia / cuerpo' }, { k: 'sueno', icon: '😴', label: 'Sueño' }, { k: 'bien', icon: '☀️', label: 'Todo en calma' },
+];
+export const MOOD_PARTS = [
+  { k: 'madrugada', label: 'Madrugada', from: 0, to: 6 }, { k: 'manana', label: 'Mañana', from: 6, to: 12 },
+  { k: 'tarde', label: 'Tarde', from: 12, to: 20 }, { k: 'noche', label: 'Noche', from: 20, to: 24 },
 ];
 
 export const SLIP_TRIGGERS = [

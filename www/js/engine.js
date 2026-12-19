@@ -387,6 +387,39 @@ export function relapseCravings(state) {
   return state.cravings.filter(c => wins.some(([a, b]) => c.t >= a && c.t <= b)).length;
 }
 
+const avgOf = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+const partOf = t => { const h = new Date(t).getHours(); return h < 6 ? 'madrugada' : h < 12 ? 'manana' : h < 20 ? 'tarde' : 'noche'; };
+
+/** Resumen del diario de ánimo y estrés: serie diaria, franjas del día, fuentes y momentos de estrés superados sin fumar. */
+export function moodStats(state, now, days = 14) {
+  const ms = state.moods || [];
+  const byKey = {};
+  ms.forEach(m => { (byKey[dateKey(m.t)] = byKey[dateKey(m.t)] || []).push(m); });
+  const series = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const t = now - i * DAY, es = byKey[dateKey(t)] || [];
+    series.push({ key: dateKey(t), t, n: es.length, mood: avgOf(es.map(m => m.mood)), stress: avgOf(es.filter(m => m.stress).map(m => m.stress)) });
+  }
+  const recent = ms.filter(m => m.t > now - 30 * DAY);
+  const parts = {};
+  recent.forEach(m => { const p = partOf(m.t); (parts[p] = parts[p] || []).push(m); });
+  const byPart = Object.keys(parts).map(k => ({ k, n: parts[k].length, mood: avgOf(parts[k].map(m => m.mood)), stress: avgOf(parts[k].filter(m => m.stress).map(m => m.stress)) }));
+  const src = {};
+  recent.forEach(m => (m.src || []).forEach(k => { if (k !== 'bien') (src[k] = src[k] || []).push(m); }));
+  const sources = Object.keys(src).map(k => ({ k, n: src[k].length, stress: avgOf(src[k].filter(m => m.stress).map(m => m.stress)) })).sort((a, b) => b.n - a.n);
+  const calm = ms.filter(m => m.free && m.stress >= 4);
+  const win = (a, b) => ms.filter(m => m.t > now - b * DAY && m.t <= now - a * DAY);
+  const w1 = win(0, 7), w0 = win(7, 14);
+  const trend = k => { const x = w1.filter(m => m[k]), y = w0.filter(m => m[k]); return x.length >= 3 && y.length >= 3 ? avgOf(x.map(m => m[k])) - avgOf(y.map(m => m[k])) : null; };
+  const hi = ms.filter(m => m.stress >= 4), hiNow = hi.filter(m => m.t > now - 7 * DAY), hiOld = hi.filter(m => m.t <= now - 7 * DAY);
+  const urgePct = a => (a.length >= 3 ? Math.round(a.filter(m => m.urge >= 2).length / a.length * 100) : null);
+  return {
+    n: ms.length, last: ms[ms.length - 1] || null, series, byPart, sources, calm: calm.length,
+    mood7: avgOf(w1.map(m => m.mood)), stress7: avgOf(w1.filter(m => m.stress).map(m => m.stress)),
+    moodTrend: trend('mood'), stressTrend: trend('stress'), urgeNow: urgePct(hiNow), urgeOld: urgePct(hiOld),
+  };
+}
+
 export function stats(state, now) {
   const deltas = EVAL_METRICS.map(m => evalDelta(state, m.k));
   const main = ['breath', 'sleep', 'energy'].map(k => evalDelta(state, k));
@@ -396,6 +429,8 @@ export function stats(state, now) {
   return {
     cravings: state.cravings.length,
     checkins: Object.keys(state.checkins).length,
+    moodEntries: (state.moods || []).length,
+    calmStress: (state.moods || []).filter(m => m.free && m.stress >= 4).length,
     checkinStreak: checkinStreak(state.checkins, now),
     perfectDays: perfectDays(state),
     cigs: state.profile ? cigsAvoided(life, state.profile) : 0,

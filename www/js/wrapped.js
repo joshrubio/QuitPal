@@ -257,6 +257,15 @@ export function wrappedSlides(s, now, deck = phraseDeck(s, now)) {
     phrase: deck.draw('ach'),
   });
 
+  const mst = E.moodStats(s, now);
+  if (mst.calm >= 1) {
+    slides.push({
+      id: 'estres', theme: 'lime', kicker: 'Estrés sin humo', big: String(mst.calm), unit: plural(mst.calm, 'momento de estrés alto superado sin fumar', 'momentos de estrés alto superados sin fumar'),
+      text: 'Es el mismo tipo de estrés que antes pedía un cigarro. Lo has atravesado y sigues aquí: la mayoría de la gente lo maneja así cada día, y tú también puedes.',
+      phrase: deck.draw('crav'),
+    });
+  }
+
   const nCr = s.cravings.length;
   const minutes = Math.round(s.cravings.reduce((a, c) => a + (c.sec || 0), 0) / 60);
   slides.push({

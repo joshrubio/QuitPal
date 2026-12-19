@@ -15,6 +15,7 @@ export function defaultState() {
     attempts: [],        // intentos terminados: { start, end, ms, why }
     cravings: [],        // antojos vencidos: { t, sec }
     checkins: {},        // 'YYYY-MM-DD': { mood, t }
+    moods: [],           // registros de ánimo: { t, mood 1-5, stress 1-5, urge 0-2, src:[], note, ctx, free }
     quests: {},          // 'YYYY-MM-DD': { ids:{}, done:n, bonus:bool }
     earned: {},          // logro -> timestamp
     seen: {},            // hitos de salud ya celebrados en la racha actual
@@ -197,4 +198,14 @@ export function resumeFromRelapse(s, now, at, packLeft = 0) {
 
 export function exportJson() {
   return JSON.stringify(state, null, 2);
+}
+
+/** Registra un momento de ánimo. El primero del día cuenta también como check-in diario. */
+export function logMood(s, e) {
+  const t = e.t || Date.now();
+  const entry = { t, mood: e.mood, stress: e.stress || 0, urge: e.urge || 0, src: e.src || [], note: (e.note || '').slice(0, 200), ctx: e.ctx || '', free: !!s.quitAt };
+  s.moods = (s.moods || []).concat(entry).slice(-2000);
+  const k = new Date(t); const key = `${k.getFullYear()}-${String(k.getMonth() + 1).padStart(2, '0')}-${String(k.getDate()).padStart(2, '0')}`;
+  if (!s.checkins[key]) s.checkins[key] = { mood: e.mood, t };
+  return entry;
 }

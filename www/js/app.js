@@ -1,9 +1,9 @@
-import { MILESTONES, ACHIEVEMENTS, TIPS, DISTRACTIONS, MOODS, SLIP_MESSAGES, SLIP_TRIGGERS, EVAL_METRICS, DOMAINS, INVEST_CATS } from './data.js';
+import { MILESTONES, ACHIEVEMENTS, TIPS, DISTRACTIONS, MOODS, STRESS_LEVELS, URGE_LEVELS, MOOD_SOURCES, MOOD_PARTS, SLIP_MESSAGES, SLIP_TRIGGERS, EVAL_METRICS, DOMAINS, INVEST_CATS } from './data.js';
 import { AREAS, HEALTH, reached, upcoming } from './health.js';
 import { identityOfDay } from './identity.js';
 import * as E from './engine.js';
 import * as S from './store.js';
-import { cravingChart, ring, evalChart, projectionChart, progressRing } from './visuals.js';
+import { cravingChart, moodChart, ring, evalChart, projectionChart, progressRing } from './visuals.js';
 import { demoState, DEMO_DAYS } from './demo.js';
 import { wrappedSlides, phraseDeck, sosReadings, withReadings } from './wrapped.js';
 import { mountAvatar, mountSprite, stageName } from './avatar.js';
@@ -352,6 +352,95 @@ function panoramaHtml(s, now) {
     </section>`;
 }
 
+function moodPanelHtml(s, now, ph, ci) {
+  const key = E.dateKey(now);
+  const today = (s.moods || []).filter(m => E.dateKey(m.t) === key);
+  const chips = today.map(m => `<span class="chip">${MOODS.find(x => x.v === m.mood).e} ${hhmm(m.t)}${m.stress ? ` · estrés ${m.stress}` : ''}</span>`).join('');
+  return `<p class="muted">${ci ? `Hecho hoy (${E.checkinStreak(s.checkins, now)} 🔗). Registra otro momento cuando quieras: ver cómo cambia tu día te enseña mucho.` : `¿Cómo estás ahora? +${15 * ph.xpMult} XP`}</p>
+    <div class="moods">${MOODS.map(m => `<button class="mood" data-mood="${m.v}">${m.e}<small>${m.t}</small></button>`).join('')}</div>
+    ${chips ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${chips}</div>` : ''}
+    <button class="linkbtn" data-tab="progreso" data-gosub="animo" style="margin-top:10px">Ver mi evolución del ánimo →</button>`;
+}
+
+/** Hoja para registrar un momento: ánimo, estrés, ganas de fumar y qué lo mueve. */
+function openMoodSheet(o = {}) {
+  let mood = o.mood || 0, stress = 0, urge = o.urge == null ? -1 : o.urge;
+  const srcSel = new Set();
+  const chip = (attr, v, label, on) => `<button type="button" class="chip${on ? ' sel' : ''}" ${attr}="${v}" style="cursor:pointer;${on ? 'background:var(--lime);font-weight:800' : ''}">${label}</button>`;
+  openOverlay(`<div class="modal-card" style="text-align:left">
+    <h3 style="font-size:20px;margin:0 0 4px">${esc(o.title || '¿Cómo estás ahora?')}</h3>
+    <p class="muted small" style="margin:0 0 10px">${o.ctx === 'sos' ? 'Esto que acabas de hacer, pasar un antojo sin fumar, es la prueba de que se puede.' : 'Dos toques bastan. Lo demás es opcional.'}</p>
+    <label>Ánimo</label><div class="moods" id="ms-mood">${MOODS.map(m => `<button type="button" class="mood${m.v === mood ? ' sel' : ''}" data-v="${m.v}">${m.e}<small>${m.t}</small></button>`).join('')}</div>
+    <label style="margin-top:12px">Estrés</label><div id="ms-stress" style="display:flex;flex-wrap:wrap;gap:6px">${STRESS_LEVELS.map(x => chip('data-v', x.v, x.t, false)).join('')}</div>
+    <label style="margin-top:12px">Ganas de fumar</label><div id="ms-urge" style="display:flex;flex-wrap:wrap;gap:6px">${URGE_LEVELS.map(x => chip('data-v', x.v, x.t, x.v === urge)).join('')}</div>
+    <label style="margin-top:12px">¿Qué lo mueve? (opcional)</label><div id="ms-src" style="display:flex;flex-wrap:wrap;gap:6px">${MOOD_SOURCES.map(x => chip('data-k', x.k, `${x.icon} ${esc(x.label)}`, false)).join('')}</div>
+    <input id="ms-note" maxlength="200" placeholder="Una nota, si quieres…" style="margin-top:10px">
+    <button class="btn" id="ms-ok" style="margin-top:14px">Guardar</button>
+    <button class="btn ghost" id="ms-skip" style="margin-top:8px">${o.ctx === 'sos' ? 'Ahora no' : 'Cancelar'}</button>
+  </div>`);
+  const style = (b, on) => { b.classList.toggle('sel', on); b.style.background = on ? 'var(--lime)' : ''; b.style.fontWeight = on ? '800' : ''; };
+  const single = (id, set) => document.querySelectorAll(`#${id} [data-v]`).forEach(b => b.onclick = () => { set(+b.dataset.v); document.querySelectorAll(`#${id} [data-v]`).forEach(x => style(x, x === b)); });
+  single('ms-mood', v => { mood = v; });
+  single('ms-stress', v => { stress = v; });
+  single('ms-urge', v => { urge = v; });
+  document.querySelectorAll('#ms-src [data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (srcSel.has(k)) srcSel.delete(k); else srcSel.add(k); style(b, srcSel.has(k)); });
+  document.getElementById('ms-skip').onclick = closeOverlay;
+  document.getElementById('ms-ok').onclick = () => {
+    if (!mood) { toast('Elige primero cómo te sientes'); return; }
+    const key = E.dateKey(Date.now()), before = (S.get().moods || []).filter(m => E.dateKey(m.t) === key).length;
+    S.update(s => { S.logMood(s, { mood, stress, urge: Math.max(0, urge), src: [...srcSel], note: document.getElementById('ms-note').value.trim(), ctx: o.ctx }); });
+    closeOverlay();
+    if (before === 0) addEventXp(15, 'check-in'); else if (before <= 3) addEventXp(5, 'momento registrado');
+    else toast('Registrado');
+    dayTab = 'checkin';
+    checkProgress(); render();
+  };
+}
+
+const PART_LABEL = Object.fromEntries(MOOD_PARTS.map(x => [x.k, x.label]));
+const SRC_BY = Object.fromEntries(MOOD_SOURCES.map(x => [x.k, x]));
+const f1 = v => (v == null ? '–' : v.toFixed(1).replace('.', ','));
+function moodViewHtml(s, now) {
+  const m = E.moodStats(s, now);
+  if (!m.n) {
+    return `<section class="card"><h3 style="margin:0 0 6px">Tu diario de ánimo</h3>
+      <p class="muted">Aún no hay registros. En <b>Hoy → Check-in</b> toca una carita las veces que quieras durante el día. En unos días verás cuándo bajas, qué te tensa y cómo cambia tu estrés sin tabaco.</p></section>${moodWhyHtml()}`;
+  }
+  const arrow = (d, good) => (d == null ? '' : d > 0.15 ? `<span style="color:${good ? '#4f7a14' : '#c0431b'}">▲</span>` : d < -0.15 ? `<span style="color:${good ? '#c0431b' : '#4f7a14'}">▼</span>` : '<span class="muted">=</span>');
+  const parts = MOOD_PARTS.map(p => m.byPart.find(x => x.k === p.k) || { k: p.k, n: 0 });
+  const tips = [];
+  const tense = parts.filter(x => x.n >= 3 && x.stress != null).sort((a, b) => b.stress - a.stress)[0];
+  if (tense && tense.stress >= 2.5) tips.push(`Tu franja más tensa es la <b>${PART_LABEL[tense.k].toLowerCase()}</b> (estrés medio ${f1(tense.stress)}/5). Prepárale un plan: ahí estaba antes el cigarro.`);
+  if (m.sources[0] && m.sources[0].n >= 2) tips.push(`Lo que más aparece: ${SRC_BY[m.sources[0].k].icon} <b>${esc(SRC_BY[m.sources[0].k].label.toLowerCase())}</b> (${m.sources[0].n} ${m.sources[0].n === 1 ? 'vez' : 'veces'}).`);
+  if (m.stressTrend != null) tips.push(m.stressTrend < -0.2 ? 'Tu estrés medio de esta semana es <b>más bajo</b> que el de la anterior. Tu cuerpo y tu cabeza se están reajustando.' : m.stressTrend > 0.2 ? 'Esta semana el estrés ha subido un poco respecto a la anterior. Es normal en un cambio grande: usa SOS y las respiraciones, y cuéntalo en el diario.' : 'Tu estrés se mantiene estable frente a la semana anterior.');
+  if (m.moodTrend != null && m.moodTrend > 0.2) tips.push('Tu ánimo medio ha <b>mejorado</b> respecto a la semana anterior.');
+  if (m.urgeNow != null && m.urgeOld != null && m.urgeNow < m.urgeOld) tips.push(`Antes, el ${m.urgeOld} % de tus momentos de estrés alto traían muchas ganas de fumar; esta semana, el ${m.urgeNow} %. La asociación se está soltando.`);
+  const recent = (s.moods || []).slice(-8).reverse();
+  return `<section class="card"><div class="grid2">
+      <div><div class="muted small">Ánimo, 7 días</div><b style="font-size:26px">${f1(m.mood7)}</b> ${arrow(m.moodTrend, true)}<span class="muted small"> /5</span></div>
+      <div><div class="muted small">Estrés, 7 días</div><b style="font-size:26px">${f1(m.stress7)}</b> ${arrow(m.stressTrend, false)}<span class="muted small"> /5</span></div>
+    </div>
+    ${moodChart(m.series)}
+    <div class="muted small"><span style="color:#6f8f1a">●</span> ánimo · <span style="color:#ff6b3d">●</span> estrés (últimos 14 días) · ${m.n} ${m.n === 1 ? 'registro' : 'registros'}</div>
+  </section>
+  ${m.calm ? `<section class="card" style="background:var(--lime)"><div class="row"><span style="font-size:30px">🌤️</span><div class="grow"><b style="font-size:20px">${m.calm}</b> ${m.calm === 1 ? 'momento' : 'momentos'} de estrés alto sin fumar<div class="small" style="margin-top:2px">Estrés que antes pedía un cigarro y que ya has atravesado. Esto es justo lo que estás aprendiendo.</div></div></div></section>` : ''}
+  ${tips.length ? `<h2>Lo que veo</h2><section class="card">${tips.map(t => `<p class="small" style="margin:0 0 8px">${t}</p>`).join('')}</section>` : ''}
+  <h2>Momentos del día</h2>
+  <section class="card">${parts.map(x => `<div class="dm"><div class="row"><b class="grow">${PART_LABEL[x.k]}</b><span class="muted small">${x.n ? `ánimo ${f1(x.mood)} · estrés ${f1(x.stress)}` : 'sin datos'}</span></div>
+    <div class="bar" style="margin:6px 0 3px"><i style="width:${x.n && x.stress != null ? (x.stress / 5 * 100).toFixed(0) : 0}%;background:#ff6b3d"></i></div></div>`).join('')}
+    <p class="muted small" style="margin:6px 0 0">La barra es el estrés medio de los últimos 30 días.</p></section>
+  ${m.sources.length ? `<h2>Qué te mueve</h2><section class="card">${m.sources.slice(0, 6).map(x => `<div class="row" style="padding:4px 0"><span style="font-size:20px">${SRC_BY[x.k].icon}</span><b class="grow">${esc(SRC_BY[x.k].label)}</b><span class="muted small">${x.n}× · estrés ${f1(x.stress)}</span></div>`).join('')}</section>` : ''}
+  <h2>Últimos registros</h2>
+  <section class="card">${recent.map(r => `<div class="row" style="padding:5px 0"><span style="font-size:22px">${MOODS.find(x => x.v === r.mood).e}</span><div class="grow small"><b>${new Date(r.t).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' })} ${hhmm(r.t)}</b>${r.stress ? ` · estrés ${r.stress}` : ''}${r.urge ? ` · ganas: ${URGE_LEVELS[r.urge].t.toLowerCase()}` : ''}<div class="muted">${(r.src || []).map(k => SRC_BY[k] ? SRC_BY[k].icon : '').join(' ')}${r.note ? ' ' + esc(r.note) : ''}</div></div><button class="btn small ghost" data-delmood="${r.t}" aria-label="Borrar">✕</button></div>`).join('')}</section>
+  ${moodWhyHtml()}`;
+}
+
+function moodWhyHtml() {
+  return `<section class="card"><h3 style="margin:0 0 6px">Estrés y tabaco: lo que estás reaprendiendo</h3>
+    <p class="small" style="margin:0 0 8px">Fumar se pegó a tus momentos tensos y, además, la nicotina te dejaba inquieto entre cigarros. Por eso cuesta separar el estrés de la vida (trabajo, familia, deberes) del estrés de la abstinencia.</p>
+    <p class="small" style="margin:0">La mayoría de la gente maneja ese estrés cada día sin tabaco. Registrar cómo estás y ver que lo atraviesas sin fumar es la prueba que tu cabeza necesita.</p></section>`;
+}
+
 function viewHoy() {
   const s = S.get(), now = Date.now();
   const el = E.elapsedMs(s, now), days = el / E.DAY;
@@ -377,8 +466,7 @@ function viewHoy() {
     : dt === 'quests'
       ? qs.map(q => `<button class="quest ${qd[q.id] ? 'done' : ''}" data-quest="${q.id}"><span class="chk">${qd[q.id] ? '✓' : ''}</span><span class="t">${esc(q.text)}</span></button>`).join('')
         + `<p class="muted small" style="margin-top:6px">+${10 * ph.xpMult} XP cada una · las 3 dan un bonus</p>`
-      : ci ? `<p>${MOODS.find(m => m.v === ci.mood).e} Hecho. Cada día registrado construye tu racha de constancia (${E.checkinStreak(s.checkins, now)} 🔗).</p>`
-        : `<p class="muted">¿Cómo te sientes hoy? +${15 * ph.xpMult} XP</p><div class="moods">${MOODS.map(m => `<button class="mood" data-mood="${m.v}">${m.e}<small>${m.t}</small></button>`).join('')}</div>`;
+      : moodPanelHtml(s, now, ph, ci);
 
   return `
   ${updateInfo && !S.isDemo() ? `<div class="banner"><b>Nueva versión disponible</b> (build ${updateInfo.build})<br><a href="${esc(updateInfo.url)}">Descargar APK</a></div>` : ''}
@@ -439,7 +527,7 @@ function viewProgreso() {
   const recent = Object.entries(s.reflections).sort((a, b) => b[1].t - a[1].t).slice(0, 6);
   const menteN = MENTE.filter(m => readIds.has(m.id)).length;
 
-  const tabs = seg('progreso', [['cuerpo', 'Cuerpo'], ['evolucion', 'Evolución'], ['fortaleza', 'Fortaleza'], ['hitos', 'Hitos', `${done.length}/${MILESTONES.length}`]], sub.progreso);
+  const tabs = seg('progreso', [['cuerpo', 'Cuerpo'], ['evolucion', 'Evolución'], ['animo', 'Ánimo'], ['fortaleza', 'Fortaleza'], ['hitos', 'Hitos', `${done.length}/${MILESTONES.length}`]], sub.progreso);
   let body = '';
   if (sub.progreso === 'cuerpo') {
     body = `<div class="grid2" style="margin-bottom:10px">
@@ -479,6 +567,8 @@ function viewProgreso() {
         <button class="btn" id="eval-open" style="margin-top:12px">${todayEv ? 'Actualizar la de hoy' : nEv ? `Evaluarme hoy (+${20 * E.phaseFor(d).xpMult} XP)` : 'Hacer mi primera evaluación'}</button>
         <p class="muted small">Orientativo: tu percepción es lo que importa. Si los primeros días notas más cansancio o peor sueño, es el cuerpo reajustándose: suele mejorar entre las semanas 2 y 4 y después sigue mejorando.</p>
       </section>`;
+  } else if (sub.progreso === 'animo') {
+    body = moodViewHtml(s, now);
   } else if (sub.progreso === 'fortaleza') {
     body = `<section class="card">
         <div class="row muted small"><span class="grow">🧠 Muros: técnicas aprendidas</span><b>${menteN}/${MENTE.length}</b></div>
@@ -820,6 +910,7 @@ const bindView = {
   progreso() {
     on('eval-open', openEval);
     document.querySelectorAll('[data-reread]').forEach(b => b.onclick = () => openReflectionById(b.dataset.reread));
+    document.querySelectorAll('[data-delmood]').forEach(b => b.onclick = () => { S.update(s => { s.moods = (s.moods || []).filter(m => m.t !== +b.dataset.delmood); }); render(); });
     document.querySelectorAll('[data-health]').forEach(b => b.onclick = () => openReflectionById(b.dataset.health));
     document.querySelectorAll('[data-idother]').forEach(b => b.onclick = () => { identOffset++; render(); });
     const ps = document.getElementById('pan-scroll'); if (ps) ps.scrollLeft = ps.scrollWidth;
@@ -921,13 +1012,8 @@ const bindView = {
       dayTab = null;
       checkProgress(); render();
     });
-    document.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => {
-      const key = E.dateKey(Date.now());
-      S.update(s => { s.checkins[key] = { mood: +b.dataset.mood, t: Date.now() }; });
-      addEventXp(15, 'check-in');
-      dayTab = null;
-      checkProgress(); render();
-    });
+    document.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => openMoodSheet({ mood: +b.dataset.mood }));
+    document.querySelectorAll('[data-gosub]').forEach(b => b.onclick = () => { sub.progreso = b.dataset.gosub; tab = 'progreso'; render(); window.scrollTo(0, 0); });
   },
   yo() {
     const $ = id => document.getElementById(id);
@@ -1532,6 +1618,7 @@ function drawStory() {
     confetti(); vibrate([60, 40, 60]);
     toast(`¡Otro antojo vencido! Ya son ${S.get().cravings.length} 🔥`);
     checkProgress(); render();
+    setTimeout(() => openMoodSheet({ ctx: 'sos', title: 'Lo superaste. ¿Cómo estás ahora?', urge: 0 }), 700);
   });
 
   // respiración 4 - 2 - 6 (solo mientras esta pantalla está visible)

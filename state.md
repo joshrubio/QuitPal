@@ -115,3 +115,9 @@ Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), 
 
 ## Lecturas en el SOS
 - Cada apertura de SOS (también en recaída) intercala 3 lecturas: mente, cuerpo o relato real, y un pasaje (con fe activada) o más contenido sin ella. Salen de `MENTE`, `FE`, salud y voces, abriéndose con los días sin fumar; el mazo `sosRead` evita repetir hasta agotarlo. Función `sosReadings` en `wrapped.js`.
+
+## Diario de ánimo y estrés
+- `state.moods[]` ({t, mood 1-5, stress 1-5, urge 0-2, src[], note, ctx, free}); `logMood` (el primero del día cuenta como check-in). Varios registros al día: +15 XP el primero, +5 hasta tres más.
+- Hoy → Check-in: caritas que abren la hoja (`openMoodSheet`). Tras «Lo superé» del SOS se ofrece registrar cómo estás (ctx `sos`).
+- Progreso → Ánimo: medias de 7 días con tendencia, gráfica de 14 días, franjas del día, fuentes, momentos de estrés alto sin fumar (`calm`) y «Lo que veo» (`E.moodStats`).
+- Logros `em3`, `em30`, `es1`, `es10`; pantalla «Estrés sin humo» en el SOS; fichas de mente `m53` y `m54`.

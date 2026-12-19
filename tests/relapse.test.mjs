@@ -264,3 +264,22 @@ test('lecturas del SOS: tres por apertura, sin repetir hasta agotar el mazo y re
   assert.equal(merged.length, 8);
   assert.equal(merged[merged.length - 1].id, 'z');
 });
+
+test('diario de ánimo: registro, check-in diario, estrés superado sin fumar y tendencia', () => {
+  const s = fresh(10);
+  s.moods = []; s.checkins = {};
+  for (let d = 13; d >= 0; d--) {
+    const t = now - d * 86400000;
+    S.logMood(s, { t, mood: 3, stress: d > 6 || d % 2 ? 4 : 2, urge: d > 6 ? 2 : 0, src: ['trabajo'] });
+    S.logMood(s, { t: t + 3600000, mood: 4, stress: 3, src: ['cuerpo'] });
+  }
+  assert.equal(Object.keys(s.checkins).length, 14);
+  const m = E.moodStats(s, now);
+  assert.equal(m.n, 28);
+  assert.equal(m.series.length, 14);
+  assert.ok(m.stressTrend < 0, 'el estrés baja');
+  assert.ok(m.calm >= 7);
+  assert.equal(m.sources[0].k, 'trabajo');
+  assert.equal(E.stats(s, now).moodEntries, 28);
+  assert.ok(m.urgeNow != null && m.urgeOld != null && m.urgeNow < m.urgeOld);
+});
