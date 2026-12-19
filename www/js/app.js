@@ -486,6 +486,9 @@ function viewHoy() {
     <button class="cnt" data-tab="dinero"><i>💰</i><b id="st-money">0</b><span>ahorrado</span></button>
   </div>
 
+  ${(() => { const n = E.moodNudge(s, now); return n && !S.isDemo() ? `<section class="card" style="background:var(--yellow)"><div class="row"><span style="font-size:26px">🫀</span><div class="grow small"><b>${esc(n)}</b></div></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn small" id="nudge-go">Registrar ahora</button><button class="btn small ghost" id="nudge-later">Más tarde</button></div></section>` : ''; })()}
+
   ${identityCardHtml(s, now)}
 
   <section class="card dark">
@@ -1013,6 +1016,8 @@ const bindView = {
       checkProgress(); render();
     });
     document.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => openMoodSheet({ mood: +b.dataset.mood }));
+    on('nudge-go', () => openMoodSheet({}));
+    on('nudge-later', () => { S.update(s => { s.moodSnooze = Date.now() + 2 * 3600000; }); render(); });
     document.querySelectorAll('[data-gosub]').forEach(b => b.onclick = () => { sub.progreso = b.dataset.gosub; tab = 'progreso'; render(); window.scrollTo(0, 0); });
   },
   yo() {

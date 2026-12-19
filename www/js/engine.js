@@ -420,6 +420,18 @@ export function moodStats(state, now, days = 14) {
   };
 }
 
+/** Recordatorio dentro de la app: de 9 a 22 h, si hace más de 4 h del último registro de ánimo (y no se ha aplazado). */
+export function moodNudge(state, now) {
+  const h = new Date(now).getHours();
+  if (!state.quitAt || h < 9 || h >= 22) return null;
+  if ((state.moodSnooze || 0) > now) return null;
+  const last = (state.moods || []).reduce((a, m) => Math.max(a, m.t), 0);
+  if (last && now - last < 4 * 3600000) return null;
+  const today = (state.moods || []).some(m => dateKey(m.t) === dateKey(now));
+  if (!today) return h < 14 ? 'Buenos días: ¿cómo has amanecido? Un registro rápido y empiezas a ver tu mapa del día.' : 'Hoy aún no has registrado cómo estás. Dos toques bastan.';
+  return h < 17 ? 'Pasaron unas horas desde tu último registro: ¿cómo va la tarde?' : '¿Cómo cierras el día? Un último registro y comparas con la mañana.';
+}
+
 export function stats(state, now) {
   const deltas = EVAL_METRICS.map(m => evalDelta(state, m.k));
   const main = ['breath', 'sleep', 'energy'].map(k => evalDelta(state, k));

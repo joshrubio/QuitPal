@@ -121,3 +121,4 @@ Flujo «He fumado» acompañado (disparadores, lo que conservas, plan de 72 h), 
 - Hoy → Check-in: caritas que abren la hoja (`openMoodSheet`). Tras «Lo superé» del SOS se ofrece registrar cómo estás (ctx `sos`).
 - Progreso → Ánimo: medias de 7 días con tendencia, gráfica de 14 días, franjas del día, fuentes, momentos de estrés alto sin fumar (`calm`) y «Lo que veo» (`E.moodStats`).
 - Logros `em3`, `em30`, `es1`, `es10`; pantalla «Estrés sin humo» en el SOS; fichas de mente `m53` y `m54`.
+- Recordatorio dentro de la app (sin notificaciones push): tarjeta en Hoy de 9 a 22 h si hace más de 4 h del último registro; «Más tarde» lo aplaza 2 h (`E.moodNudge`).

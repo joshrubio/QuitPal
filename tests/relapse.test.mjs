@@ -283,3 +283,16 @@ test('diario de ánimo: registro, check-in diario, estrés superado sin fumar y 
   assert.equal(E.stats(s, now).moodEntries, 28);
   assert.ok(m.urgeNow != null && m.urgeOld != null && m.urgeNow < m.urgeOld);
 });
+
+test('recordatorio de ánimo dentro de la app: solo de día, sin registro reciente y aplazable', () => {
+  const s = fresh(10); s.moods = [];
+  const at = h => new Date(2026, 5, 10, h, 0, 0).getTime();
+  assert.equal(E.moodNudge(s, at(7)), null);
+  assert.ok(E.moodNudge(s, at(10)));
+  S.logMood(s, { t: at(10), mood: 3 });
+  assert.equal(E.moodNudge(s, at(12)), null);
+  assert.ok(E.moodNudge(s, at(15)));
+  s.moodSnooze = at(17);
+  assert.equal(E.moodNudge(s, at(16)), null);
+  assert.equal(E.moodNudge(s, at(23)), null);
+});
