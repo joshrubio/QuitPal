@@ -15,6 +15,7 @@ test('hechos de salud: ids únicos, área válida y texto completo', () => {
 test('voces: los relatos reales llevan enlace a los CDC y las experiencias frecuentes se declaran como tales', () => {
   for (const v of VOICES) {
     if (v.src.startsWith('Relato real')) assert.match(v.url, /^https:\/\/(www\.)?cdc\.gov\//, v.id);
+    else if (v.src.startsWith('Encuesta')) assert.match(v.url, /^https:\/\/pubmed\./, v.id);
     else assert.match(v.src, /Experiencia frecuente/, v.id);
   }
 });

@@ -265,8 +265,9 @@ nav button.on i { filter: none; }
 .story-hint { text-align: center; font-size: 12px; opacity: .55; margin-top: 8px; }
 
 /* presentación inicial */
-.ob { min-height: calc(100vh - 28px); display: flex; flex-direction: column; }
-.ob-art { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+#app.ob-mode { padding-bottom: calc(14px + var(--safe-b)); }
+.ob { height: calc(100vh - 28px - var(--safe-t) - var(--safe-b)); height: calc(100dvh - 28px - var(--safe-t) - var(--safe-b)); display: flex; flex-direction: column; }
+.ob-art { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: auto; }
 .ob-card { border-radius: 32px; padding: 26px 22px; margin: 6px 0 14px; color: var(--ink); }
 .ob-card.lime { background: var(--lime); } .ob-card.yellow { background: var(--yellow); } .ob-card.pink { background: var(--pink); }
 .ob-card.blue { background: var(--pblue); } .ob-card.ink { background: var(--ink); color: var(--on-ink); } .ob-card.olive { background: var(--olive); }
@@ -279,7 +280,23 @@ nav button.on i { filter: none; }
 .ob-card .opt i { font-style: normal; font-size: 22px; }
 .ob-card .opt small { display: block; font-weight: 500; opacity: .75; font-size: 12px; }
 .ob-char { height: 230px; border-radius: 50%; width: 230px; margin: 4px auto; overflow: hidden; background: #2a2820; position: relative; }
-.ob-foot { display: flex; align-items: center; gap: 10px; }
+.ob-foot { display: flex; align-items: center; gap: 10px; padding-top: 6px; }
+@media (max-height: 760px) {
+  .ob-card { padding: 18px 18px; margin: 2px 0 8px; border-radius: 26px; }
+  .ob-card .em { font-size: 42px; }
+  .ob-card h1 { font-size: 24px; margin: 8px 0 6px; }
+  .ob-card p { font-size: 14.5px; margin: 6px 0; }
+  .ob-card .opts { gap: 6px; margin-top: 10px; }
+  .ob-card .opt { padding: 7px 12px; border-radius: 14px; }
+  .ob-char { height: 170px; width: 170px; }
+}
+@media (max-height: 640px) {
+  .ob-card .em { font-size: 34px; }
+  .ob-card h1 { font-size: 21px; }
+  .ob-card p { font-size: 13.5px; }
+  .ob-card .opt small { display: none; }
+  .ob-char { height: 130px; width: 130px; }
+}
 .dots { display: flex; gap: 6px; flex: 1; }
 .dots i { width: 8px; height: 8px; border-radius: 99px; background: #cfc7aa; }
 .dots i.on { width: 22px; background: var(--ink); }

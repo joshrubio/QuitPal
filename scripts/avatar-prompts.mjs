@@ -64,11 +64,13 @@ export const WEEKS = [
   [48, 'Acampada', 'Disfruta de la naturaleza', 'con una pequeña tienda de campaña a su lado, abrigo de montaña; solo la tienda'],
   [49, 'Campeón', 'Trimestre de fortaleza (90 días de reflexión)', 'levantando un trofeo dorado con los dos brazos, camiseta verde; solo el trofeo'],
   [50, 'Casi un año', 'A punto de cumplir un año', 'con un gorro de fiesta sencillo y sonrisa amplia, camiseta verde; solo el gorro'],
-  [51, 'Horizonte', 'Una semana para el año', 'de pie con las manos en jarras mirando al frente, camiseta verde; sin elementos'],
+  [51, 'Horizonte', 'Una semana para el año', 'mirando a lo lejos con la mano en visera sobre los ojos y una sonrisa de expectación, camiseta verde; sin elementos'],
+  [52, 'Un año libre', 'Un año libre', 'sosteniendo con una mano una corona dorada sencilla delante de él y con la otra mano en el corazón, mirando a cámara con una gran sonrisa, camiseta verde; solo la corona'],
+  [13, 'Tres meses', 'Tres meses', 'respirando hondo con una mano en el pecho y los ojos cerrados con gesto sereno, camiseta verde clara; solo un arbolito joven en una maceta a su lado'],
 ];
 
 // Ya recortadas de la lámina de escala corporal: semanas 0, 13 y 52. Las demás se generan.
-export const DONE = [0, 1, 2, 3, 4, 5, 6, 13, 52];
+export const DONE = [0, 1, 2, 3, 4, 5, 6];
 
 export const bodyFor = w => BODY.find(([a, b]) => w >= a && w <= b)[2];
 export const dayFor = w => (w === 52 ? 365 : w * 7);

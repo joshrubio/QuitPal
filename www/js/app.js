@@ -220,6 +220,7 @@ function demoBar() {
 /* ---------- vistas ---------- */
 function render() {
   const s = S.get();
+  $app.classList.toggle('ob-mode', showOb || (!s.profile && !s.onboarded));
   if (showOb) { renderOnboarding(); return; }
   if (!s.profile) { if (!s.onboarded) { showOb = true; obStep = 0; renderOnboarding(); return; } renderSetup(); return; }
   if (!s.quitAt) { renderRestart(); return; }

@@ -57,5 +57,5 @@ Contadores (horas/cigarros/dinero), fases y XP, 30 hitos de salud, logros (incl.
 - Correcciones honestas: dejar de fumar no adelgaza por sí solo (ganancia media 4–5 kg); la tos puede aumentar al principio; sangre al toser siempre requiere consulta.
 
 ## Pendiente
-- Avatar: revisar la escala de los sprites entre láminas y rehacer la semana 13.
+- Avatar: los sprites con objetos altos sobre la cabeza (semanas 39, 47, 49, 50) salen con el personaje algo más pequeño; igualar la escala cortaría esos objetos, así que se dejó así.
 - Verificar con un médico o fuente propia las afirmaciones de salud antes de difundir la app.
