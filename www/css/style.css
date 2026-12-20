@@ -393,3 +393,10 @@ nav button.paused { opacity: .38; }
 nav button.paused.on { opacity: .7; }
 body.rl-dark .card.next { color: var(--ink); }
 body.rl-dark .card.next .muted, body.rl-dark .card.next .rl-grid span { color: #4d5a1f; }
+/* modo recaída: superficies que siguen siendo claras por diseño conservan su texto oscuro */
+body.rl-dark .story.cream { background: #f4efe0; }
+body.rl-dark .overlay { background: rgba(15, 14, 10, .97); }
+body.rl-dark .btn.ghost { border-color: var(--text); color: var(--text); }
+body.rl-dark .card:not(.dark) .mood { color: var(--text); }
+body.rl-dark .verse, body.rl-dark .practice, body.rl-dark .why, body.rl-dark .rcol.lost, body.rl-dark .rcol.gain { color: var(--ink); }
+body.rl-dark .btn:not(.ghost):not(.danger):not(.good) { background: var(--lime); color: var(--ink); }
