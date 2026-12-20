@@ -1699,7 +1699,7 @@ function storySlideHtml(sl) {
   }
   if (sl.quote) return `<div class="story-kicker">${esc(sl.kicker)}</div><div class="story-quote">«${esc(sl.quote)}»</div>`;
   return `<div class="story-kicker">${esc(sl.kicker)}</div>
-    <div class="story-big">${esc(sl.big)}</div><div class="story-unit">${esc(sl.unit)}</div>
+    <div class="story-big${/[\p{L}\p{N}]/u.test(sl.big) ? '' : ' emo'}">${esc(sl.big)}</div><div class="story-unit">${esc(sl.unit)}</div>
     ${sl.items && sl.items.length ? `<div class="story-items">${sl.items.map(([i, t, d]) => `<div class="story-item"><i>${esc(i)}</i><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div>` : ''}
     ${sl.text ? `<div class="story-text">${esc(sl.text)}</div>` : ''}
     ${sl.phrase ? `<div class="story-phrase">${esc(sl.phrase)}</div>` : ''}`;
