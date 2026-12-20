@@ -339,13 +339,13 @@ nav button.on i { filter: none; }
 .avatar-img.out { opacity: 0; }
 
 /* ---------- modo recaída ---------- */
-.rl { padding: 14px 14px 0; max-width: 480px; margin: 0 auto; }
+.rl { padding: 0; max-width: 480px; margin: 0 auto; }
 .rl-hero { text-align: center; }
 .rl-hero .muted { color: #b9b39c; }
 .rl-hero .bar { background: #3a372b; }
 .rl-hero .bar > i { background: var(--lime); }
-.rl-char { position: relative; width: 150px; height: 214px; margin: 10px auto 0; border-radius: 26px; background: #a5ecca; overflow: hidden; }
-.rl-h { font-size: 26px; margin: 12px 0 2px; }
+.rl-char { position: relative; width: 112px; height: 160px; margin: 8px auto 0; border-radius: 26px; background: #a5ecca; overflow: hidden; }
+.rl-h { font-size: 22px; margin: 10px 0 2px; }
 .rl-sub { margin: 0 0 4px; color: #d9d3bd; font-size: 14px; line-height: 1.4; }
 .rl-hero .btn.ghost { border-color: #5a5640; color: var(--on-ink); }
 .rl-back { background: var(--lime); color: var(--ink); margin-top: 14px; font-size: 16px; }
@@ -380,3 +380,16 @@ nav button.on i { filter: none; }
 .story-verse cite{display:block;margin-top:6px;font-size:12px;font-style:normal;font-weight:800;opacity:.7}
 .story-src{margin-top:10px;font-size:11px;opacity:.55}
 .story-read .story-phrase{font-size:15px}
+
+/* modo recaída: tema oscuro y pestañas que no aplican, atenuadas */
+body.rl-dark { --bg: #0f0e0a; --bg2: #26241b; --card: #1b1a13; --line: #2e2b20; --text: #f4efe0; --mute: #a39d86; color-scheme: dark; }
+body.rl-dark .card.dark { border-color: var(--line); background: #15140e; }
+body.rl-dark .rl-bar i { background: #34311f; }
+body.rl-dark .rl-bar i.on { background: var(--accent); }
+body.rl-dark .rl-grid.dim div { background: rgba(21,20,14,.12); }
+body.rl-dark .card:not(.dark) .chk, body.rl-dark .step .chk { border-color: #5b5744; }
+body.rl-dark .step.done .chk { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+nav button.paused { opacity: .38; }
+nav button.paused.on { opacity: .7; }
+body.rl-dark .card.next { color: var(--ink); }
+body.rl-dark .card.next .muted, body.rl-dark .card.next .rl-grid span { color: #4d5a1f; }

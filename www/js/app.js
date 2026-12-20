@@ -288,15 +288,16 @@ function renderView(quiet = false) {
   const s = S.get();
   const prevHtml = lastHtml;
   lastHtml = null;
+  document.body.classList.toggle('rl-dark', !s.quitAt && !!s.relapse && !!s.profile && !showOb);
   $app.classList.toggle('ob-mode', showOb || (!s.profile && !s.onboarded));
   if (showOb) { renderOnboarding(); return; }
   if (!s.profile) { if (!s.onboarded) { showOb = true; obStep = 0; renderOnboarding(); return; } renderSetup(); return; }
-  if (!s.quitAt) { if (s.relapse) renderRelapse(quiet, prevHtml); else renderRestart(); return; }
-  const views = { hoy: viewHoy, progreso: viewProgreso, dinero: viewDinero, logros: viewLogros, yo: viewYo };
+  const inRel = !s.quitAt && !!s.relapse;
+  if (!s.quitAt) { if (inRel && tab === 'hoy') renderRelapse(quiet, prevHtml); else if (!inRel) renderRestart(); }
+  if (!s.quitAt && !(inRel && tab !== 'hoy')) return;
+  const views = { hoy: viewHoy, progreso: inRel ? viewPaused : viewProgreso, dinero: viewDinero, logros: viewLogros, yo: viewYo };
   const html = `${demoBar()}${views[tab]()}`
-    + `<button class="sos" id="sos">SOS</button>`
-    + `<nav><div class="in">${[['hoy', '🔥', 'Hoy'], ['progreso', '🫁', 'Progreso'], ['dinero', '💰', 'Dinero'], ['logros', '🏆', 'Logros'], ['yo', '👤', 'Yo']]
-      .map(([k, i, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`;
+    + `<button class="sos" id="sos">SOS</button>${navHtml(inRel ? ['progreso'] : [])}`;
   if (quiet && html === prevHtml) { lastHtml = prevHtml; return; }
   lastHtml = html;
   const oldMount = document.getElementById('char-mount');
@@ -309,8 +310,25 @@ function renderView(quiet = false) {
   tick();
 }
 
+const NAV_TABS = [['hoy', '🔥', 'Hoy'], ['progreso', '🫁', 'Progreso'], ['dinero', '💰', 'Dinero'], ['logros', '🏆', 'Logros'], ['yo', '👤', 'Yo']];
+/** `paused`: pestañas que no aplican ahora (siguen siendo pulsables, pero atenuadas). */
+function navHtml(paused = []) {
+  return `<nav><div class="in">${NAV_TABS.map(([k, i, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}${paused.includes(k) ? ' paused' : ''}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`;
+}
+
+function viewPaused() {
+  return `<div class="top"><h1>Progreso</h1></div>
+    <section class="card" style="text-align:center">
+      <div style="font-size:44px">⏸️</div>
+      <h3>En pausa durante la recaída</h3>
+      <p class="muted" style="font-size:14px">Tus hitos de salud y tu progreso se miden desde el último cigarro de una racha. En cuanto vuelvas a dejarlo, se reanudan, y lo que ya lograste sigue siendo tuyo.</p>
+      <button class="btn" id="pz-back" style="margin-top:10px">Ir a mi recaída</button>
+    </section>`;
+}
+
 function bindShell() {
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
+  on('pz-back', () => { tab = 'hoy'; render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.sub.split(':'); sub[k] = v; keepScroll(); });
   document.querySelectorAll('.acc[data-acc]').forEach(d => { d.querySelector('.acc-h').onclick = e => { const o = d.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); accState[d.dataset.acc] = o; }; });
   document.querySelectorAll('[data-demoday]').forEach(b => b.onclick = () => { demoDay = +b.dataset.demoday; S.enterDemo(demoState(demoDay, Date.now(), demoFaith)); keepScroll(); });
@@ -1310,8 +1328,7 @@ function renderRelapse(quiet = false, prevHtml = null) {
       ${plans.length ? `<h3 style="margin:0 0 6px">Lo que provocó la recaída</h3>${plans.map(t => `<p class="small"><b>${t.icon} ${esc(t.label)}.</b> ${esc(t.plan)}</p>`).join('')}` : ''}
       ${s.reasons.length ? `<h3 style="margin:10px 0 6px">Tus razones</h3>${s.reasons.slice(0, 4).map(r => `<p class="small" style="margin:4px 0">💚 ${esc(r)}</p>`).join('')}` : ''}
     </section>` : ''}
-    <div style="height:90px"></div>
-  </div><button class="sos" id="sos">SOS</button>`;
+  </div><button class="sos" id="sos">SOS</button>${navHtml(['progreso'])}`;
   if (quiet && html === prevHtml) { lastHtml = prevHtml; return; }
   lastHtml = html;
   const oldChar = document.getElementById('rl-char');
@@ -1319,6 +1336,7 @@ function renderRelapse(quiet = false, prevHtml = null) {
   $app.innerHTML = html;
   const rc = document.getElementById('rl-char');
   if (rc) { if (keepChar.length) rc.append(...keepChar); mountSprite(rc, relapseSpriteKey(sum)); }
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
   on('sos', openSos);
   on('rl-sos', openSos);
   on('rl-other', () => { relMsgIdx++; keepScroll(); });
@@ -1345,7 +1363,7 @@ function patternCardHtml(sum, cur) {
   const m = patternMessage(pt, cur, { month: wl ? wl.keep.month : 0 });
   const kinds = { escalada: 'var(--pink)', golpe: 'var(--pink)', bajando: 'var(--lime)', tanteo: 'var(--yellow)' };
   const bg = kinds[pt.kind] || 'var(--card)';
-  return `<section class="card" style="background:${bg};border-color:${bg}">
+  return `<section class="card" style="background:${bg};border-color:${bg};color:var(--ink)">
     <div class="row"><b class="grow">${m.icon} ${esc(m.title)}</b></div>
     <p style="margin:8px 0 0;line-height:1.45">${esc(m.text)}</p>
     ${pt.est ? `<p class="small" style="margin:6px 0 0;opacity:.75">Incluye ${pt.est} ${pt.est === 1 ? 'cigarro estimado' : 'cigarros estimados'}: corrige su hora en el registro para afinarlo.</p>` : ''}
@@ -1364,7 +1382,7 @@ function walletCardHtml(sum, cur) {
       <div><b>${wl.buyCount}</b><span>${wl.buyCount === 1 ? 'paquete comprado' : 'paquetes comprados'}${wl.buySpent ? ` · ${money0(wl.buySpent)}` : ''}</span></div>
     </div>
     <p class="muted small" style="margin:8px 0 0">Fumar un cigarro es un momento; comprar un paquete sale de lo que ya ahorraste y mueve tus metas. Anótalo para que la cartera sea honesta.</p>
-    <div class="rl-row"><button class="btn ghost" id="rl-pack" style="color:var(--ink);border-color:var(--ink)">🛒 Compré un paquete</button>${wl.buyCount ? '<button class="btn ghost" id="rl-undopack" style="color:var(--ink);border-color:var(--ink)">Deshacer la última</button>' : ''}</div>
+    <div class="rl-row"><button class="btn ghost" id="rl-pack" style="color:var(--text);border-color:var(--text)">🛒 Compré un paquete</button>${wl.buyCount ? '<button class="btn ghost" id="rl-undopack" style="color:var(--text);border-color:var(--text)">Deshacer la última</button>' : ''}</div>
     ${delayed.length ? `<div style="margin-top:10px"><div class="muted small">Cuánto se alejan tus metas</div>${delayed.map(g => `<div class="row" style="padding:5px 0"><span style="font-size:20px">${esc(g.goal.icon || '🎯')}</span><span class="grow small">${esc(g.goal.name)}</span><b class="small">+${Math.round(g.delayDays)} ${Math.round(g.delayDays) === 1 ? 'día' : 'días'}</b></div>`).join('')}</div>` : ''}
     <div class="rl-grid" style="margin-top:10px">
       <div><b style="color:var(--accent)">−${money0(wl.keep.month)}</b><span>al mes si sigues a ~${rate} al día</span></div>
@@ -1566,7 +1584,7 @@ function openSlip() {
     <div class="big-i">🌱</div>
     <h3 style="font-size:22px">Gracias por contarlo</h3>
     <p>No te dejo solo: abrimos el <b>modo recaída</b>. Cuenta lo que fumes sin juicio y vuelve cuando quieras, sin perder ni un minuto.</p>
-    <p class="small" style="background:#dfecb4;border-radius:14px;padding:10px;text-align:left"><b>Lo que conservas:</b> ${num(E.totalXp(s0, now0))} XP · ${Object.keys(s0.earned).length} logros · mejor racha ${E.formatDuration(best, true)}</p>
+    <p class="small" style="background:#dfecb4;color:var(--ink);border-radius:14px;padding:10px;text-align:left"><b>Lo que conservas:</b> ${num(E.totalXp(s0, now0))} XP · ${Object.keys(s0.earned).length} logros · mejor racha ${E.formatDuration(best, true)}</p>
     <label style="text-align:left">¿A qué hora fumaste el primero?</label>
     <div id="slip-when" style="display:flex;flex-wrap:wrap;gap:6px;text-align:left;margin-bottom:6px">${WHEN.map(([l, h]) => `<button type="button" class="chip" data-when="${h}" style="cursor:pointer">${l}</button>`).join('')}</div>
     <input type="datetime-local" id="slip-at" value="${toLocalInput(now0)}"${minAt} max="${toLocalInput(now0)}">
