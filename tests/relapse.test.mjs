@@ -296,3 +296,44 @@ test('recordatorio de ánimo dentro de la app: solo de día, sin registro recien
   assert.equal(E.moodNudge(s, at(16)), null);
   assert.equal(E.moodNudge(s, at(23)), null);
 });
+
+test('primero y último exactos; los de en medio se reparten y quedan estimados', () => {
+  const s = fresh(5);
+  S.beginRelapse(s, now - 10 * H, '', [], 5, now - 2 * H);
+  const r = s.relapse;
+  assert.equal(r.cigs.length, 5);
+  assert.equal(r.cigs[0], now - 10 * H);
+  assert.equal(r.lastAt, now - 2 * H);
+  assert.equal(r.est.length, 3);
+  assert.ok(!r.est.includes(r.cigs[0]) && !r.est.includes(r.cigs[4]));
+  const sum = relapseSummary(s, now);
+  assert.equal(sum.exact, 2);
+  assert.equal(sum.estimated, 3);
+  assert.equal(sum.sinceLast, 2 * H);
+});
+
+test('corregir la hora de un estimado lo vuelve exacto; quitar y anotar a otra hora mantienen el orden', () => {
+  const s = fresh(5);
+  S.beginRelapse(s, now - 10 * H, '', [], 4, now - 2 * H);
+  const mid = s.relapse.cigs[1];
+  assert.ok(S.editCig(s, 1, now - 9 * H));
+  assert.equal(s.relapse.est.length, 1);
+  assert.ok(!s.relapse.est.includes(now - 9 * H));
+  S.logCig(s, now - 5 * H);
+  assert.deepEqual(s.relapse.cigs, [...s.relapse.cigs].sort((a, b) => a - b));
+  assert.equal(s.relapse.lastAt, now - 2 * H);
+  assert.ok(S.removeCig(s, s.relapse.cigs.length - 1));
+  assert.equal(s.relapse.lastAt, Math.max(...s.relapse.cigs));
+  assert.notEqual(mid, undefined);
+});
+
+test('los paquetes se anotan con su hora, precio y tamaño, y se pueden quitar uno a uno', () => {
+  const s = fresh(5);
+  S.beginRelapse(s, now - 10 * H, '', [], 1);
+  S.logPack(s, now - 4 * H, 6.5, 20);
+  S.logPack(s, now - 8 * H, 5.9, 10);
+  assert.deepEqual(s.relapseBuys.map(b => b.price), [5.9, 6.5]);
+  assert.equal(E.relapseSpent(s), 12.4);
+  assert.ok(S.removePack(s, 0));
+  assert.equal(E.relapseSpent(s), 6.5);
+});

@@ -12,7 +12,7 @@ import { TREATS, TREAT_ICONS, walletLog } from './wallet.js';
 import { isNative, loadBuild, askNotifPermission, scheduleNotifications, onNotificationTap, checkUpdate } from './native.js';
 import { FE, MENTE, EVIDENCE, EXTRA_BY_ID, slotsForDate, upcomingSlots } from './reflections.js';
 import { VERSES } from './verses.js';
-import { packLeftGuess, relapseSummary, relapseSpriteKey, relapseMessages, relapseDeck, relapseSosSlides, RELAPSE_NUDGES, patternMessage, relapseCards } from './relapse.js';
+import { packLeftGuess, relapseEvents, relapseSummary, relapseSpriteKey, relapseMessages, relapseDeck, relapseSosSlides, RELAPSE_NUDGES, patternMessage, relapseCards } from './relapse.js';
 const VERSES_BY_KEY = k => VERSES[k];
 
 const $app = document.getElementById('app');
@@ -1247,6 +1247,7 @@ function renderRelapse(quiet = false, prevHtml = null) {
       <div id="rl-next" style="margin-top:12px">${relapseNextHtml(sum, now)}</div>
       <button class="btn rl-back" id="rl-resume">🌅 Volver a dejarlo</button>
       <div class="rl-row"><button class="btn ghost" id="rl-sos">⏳ Tengo un antojo</button><button class="btn ghost" id="rl-cig">+1 He fumado</button></div>
+      <p class="small" style="margin:8px 0 0;text-align:center"><button class="linkbtn" id="rl-cig-at" style="color:inherit">Fumé a otra hora</button></p>
     </section>
 
     <section class="card">
@@ -1262,6 +1263,8 @@ function renderRelapse(quiet = false, prevHtml = null) {
     </section>
 
     ${patternCardHtml(sum, cur)}
+
+    ${eventsHtml(s, sum)}
 
     ${walletCardHtml(sum, cur)}
 
@@ -1326,6 +1329,8 @@ function renderRelapse(quiet = false, prevHtml = null) {
     toast('Anotado, sin juicio. El contador vuelve a cero desde ahora.');
     keepScroll();
   });
+  on('rl-cig-at', () => openCigAt(null));
+  document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.ev.split(':'); if (k === 'cig') openCigAt(+i); else openPackEv(+i); });
   on('rl-resume', openResume);
   on('rl-pack', openPack);
   on('rl-undopack', () => { S.update(st => { S.undoPack(st); }); toast('Compra deshecha'); keepScroll(); });
@@ -1343,6 +1348,7 @@ function patternCardHtml(sum, cur) {
   return `<section class="card" style="background:${bg};border-color:${bg}">
     <div class="row"><b class="grow">${m.icon} ${esc(m.title)}</b></div>
     <p style="margin:8px 0 0;line-height:1.45">${esc(m.text)}</p>
+    ${pt.est ? `<p class="small" style="margin:6px 0 0;opacity:.75">Incluye ${pt.est} ${pt.est === 1 ? 'cigarro estimado' : 'cigarros estimados'}: corrige su hora en el registro para afinarlo.</p>` : ''}
   </section>`;
 }
 
@@ -1380,9 +1386,67 @@ function cardsHtml(s, sum, now) {
   </section>`;
 }
 
+const evTime = ts => new Date(ts).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function eventsHtml(s, sum) {
+  const ev = relapseEvents(s);
+  if (!ev.length) return '';
+  const cur = s.profile ? s.profile.currency : '€';
+  return `<section class="card">
+    <h3 style="margin:0 0 4px">Tu registro</h3>
+    <p class="muted small" style="margin:0 0 6px">${sum.exact} ${sum.exact === 1 ? 'cigarro exacto' : 'cigarros exactos'}${sum.estimated ? ` · ${sum.estimated} ${sum.estimated === 1 ? 'estimado' : 'estimados'} (~)` : ''}. Toca uno para corregir su hora o quitarlo.</p>
+    <details${ev.length <= 6 ? ' open' : ''}><summary class="small" style="cursor:pointer">${ev.length} ${ev.length === 1 ? 'anotación' : 'anotaciones'}</summary>
+    ${ev.map(e => `<button class="quest" data-ev="${e.kind}:${e.idx}" style="margin-top:6px"><span class="t">${e.kind === 'pack' ? `🛒 Paquete · ${esc(e.price.toFixed(2))} ${esc(cur)} · ${e.size} cig.` : `🚬 Cigarro${e.est ? ' · estimado' : ''}`}</span><span class="muted small">${e.est ? '~ ' : ''}${esc(evTime(e.t))}</span></button>`).join('')}
+    </details>
+  </section>`;
+}
+
+function openCigAt(idx) {
+  const s = S.get(), r = s.relapse;
+  if (!r) return;
+  const now = Date.now(), editing = idx !== null && idx !== undefined;
+  const cur = editing ? r.cigs[idx] : now;
+  if (editing && cur === undefined) return;
+  openOverlay(`<div class="modal-card">
+    <div class="big-i">🚬</div>
+    <h3 style="font-size:22px">${editing ? 'Corregir este cigarro' : 'Cigarro a otra hora'}</h3>
+    <p class="muted small">Sin juicio: la hora exacta mantiene las estadísticas limpias.</p>
+    <label style="text-align:left">¿A qué hora?</label>
+    <input id="cg-at" type="datetime-local" value="${toLocalInput(cur)}" min="${toLocalInput(r.start)}" max="${toLocalInput(now)}">
+    <button class="btn" id="cg-ok" style="margin-top:14px">${editing ? 'Guardar hora exacta' : 'Anotar'}</button>
+    ${editing && r.cigs.length > 1 ? '<button class="btn danger" id="cg-del" style="margin-top:8px">Quitar este cigarro</button>' : ''}
+    <button class="btn ghost" id="cg-cancel" style="margin-top:8px">Cancelar</button>
+  </div>`);
+  document.getElementById('cg-cancel').onclick = closeOverlay;
+  const del = document.getElementById('cg-del');
+  if (del) del.onclick = () => { S.update(st => { S.removeCig(st, idx); }); closeOverlay(); rescheduleAll(); toast('Cigarro quitado'); keepScroll(); };
+  document.getElementById('cg-ok').onclick = () => {
+    const at = new Date(document.getElementById('cg-at').value).getTime();
+    if (!at || at > Date.now() + 60000) return toast('Pon una hora válida (no puede ser futura).');
+    if (at < r.start) return toast('No puede ser anterior al inicio de la recaída.');
+    S.update(st => { if (editing) S.editCig(st, idx, at); else S.logCig(st, at); });
+    closeOverlay(); rescheduleAll(); toast(editing ? 'Hora corregida' : 'Anotado, sin juicio.'); keepScroll();
+  };
+}
+
+function openPackEv(idx) {
+  const s = S.get(), b = (s.relapseBuys || [])[idx];
+  if (!b) return;
+  const cur = s.profile ? s.profile.currency : '€';
+  openOverlay(`<div class="modal-card">
+    <div class="big-i">🛒</div>
+    <h3 style="font-size:22px">Paquete comprado</h3>
+    <p>${esc(b.price.toFixed(2))} ${esc(cur)} · ${b.size} cigarros<br><span class="muted small">${esc(evTime(b.t))}</span></p>
+    <button class="btn danger" id="pe-del">Quitar esta compra</button>
+    <button class="btn ghost" id="pe-cancel" style="margin-top:8px">Cerrar</button>
+  </div>`);
+  document.getElementById('pe-cancel').onclick = closeOverlay;
+  document.getElementById('pe-del').onclick = () => { S.update(st => { S.removePack(st, idx); }); closeOverlay(); toast('Compra quitada'); keepScroll(); };
+}
+
 function openPack() {
   const s = S.get(), p = s.profile;
-  if (!p) return;
+  if (!p || !s.relapse) return;
   openOverlay(`<div class="modal-card">
     <div class="big-i">🛒</div>
     <h3 style="font-size:22px">Anotar un paquete</h3>
@@ -1391,13 +1455,17 @@ function openPack() {
     <input id="pk-price" type="number" inputmode="decimal" min="0" step="0.05" value="${p.packPrice}">
     <label style="text-align:left;margin-top:10px">Cigarros por paquete</label>
     <input id="pk-size" type="number" inputmode="numeric" min="1" value="${p.packSize}">
+    <label style="text-align:left;margin-top:10px">¿Cuándo lo compraste?</label>
+    <input id="pk-at" type="datetime-local" value="${toLocalInput(Date.now())}" min="${toLocalInput(s.relapse.start)}" max="${toLocalInput(Date.now())}">
     <button class="btn" id="pk-ok" style="margin-top:14px">Anotar compra</button>
     <button class="btn ghost" id="pk-cancel" style="margin-top:8px">Cancelar</button>
   </div>`);
   document.getElementById('pk-cancel').onclick = closeOverlay;
   document.getElementById('pk-ok').onclick = () => {
     const price = +document.getElementById('pk-price').value || 0, size = +document.getElementById('pk-size').value || p.packSize;
-    S.update(st => { S.logPack(st, Date.now(), price, size); });
+    const at = new Date(document.getElementById('pk-at').value).getTime();
+    if (!at || at > Date.now() + 60000) return toast('Pon la hora de la compra (no puede ser futura).');
+    S.update(st => { S.logPack(st, Math.max(st.relapse.start, at), price, size); });
     closeOverlay();
     const wl = relapseSummary(S.get(), Date.now()).wallet;
     const top = wl.goals.filter(g => g.delayDays >= 0.5).sort((a, b) => b.delayDays - a.delayDays)[0];
@@ -1492,16 +1560,32 @@ function openSlip() {
   const top = topK && SLIP_TRIGGERS.find(x => x.k === topK);
   const best = Math.max(s0.attempts.reduce((a, t) => Math.max(a, t.ms), 0), E.elapsedMs(s0, now0));
   const WHEN = [['Ahora mismo', 0], ['Hace 1 hora', 1], ['Hace 3 horas', 3], ['Ayer', 24]];
+  const minAt = s0.quitAt ? ` min="${toLocalInput(s0.quitAt)}"` : '';
+  const hide = 'display:none;';
   openOverlay(`<div class="modal-card">
     <div class="big-i">🌱</div>
     <h3 style="font-size:22px">Gracias por contarlo</h3>
     <p>No te dejo solo: abrimos el <b>modo recaída</b>. Cuenta lo que fumes sin juicio y vuelve cuando quieras, sin perder ni un minuto.</p>
     <p class="small" style="background:#dfecb4;border-radius:14px;padding:10px;text-align:left"><b>Lo que conservas:</b> ${num(E.totalXp(s0, now0))} XP · ${Object.keys(s0.earned).length} logros · mejor racha ${E.formatDuration(best, true)}</p>
-    <label style="text-align:left">¿Cuándo fue?</label>
-    <div id="slip-when" style="display:flex;flex-wrap:wrap;gap:6px;text-align:left">${WHEN.map(([l, h], i) => `<button type="button" class="chip${i === 0 ? ' sel' : ''}" data-when="${h}" style="cursor:pointer;${i === 0 ? 'background:var(--lime);font-weight:800' : ''}">${l}</button>`).join('')}</div>
+    <label style="text-align:left">¿A qué hora fumaste el primero?</label>
+    <div id="slip-when" style="display:flex;flex-wrap:wrap;gap:6px;text-align:left;margin-bottom:6px">${WHEN.map(([l, h]) => `<button type="button" class="chip" data-when="${h}" style="cursor:pointer">${l}</button>`).join('')}</div>
+    <input type="datetime-local" id="slip-at" value="${toLocalInput(now0)}"${minAt} max="${toLocalInput(now0)}">
     <label style="text-align:left;margin-top:10px">¿Cuántos cigarros?</label>
     <input id="slip-n" type="number" inputmode="numeric" min="1" max="60" value="1">
+    <div id="slip-lastbox" style="${hide}text-align:left">
+      <label style="margin-top:10px;display:block">¿A qué hora fumaste el último?</label>
+      <input type="datetime-local" id="slip-last" value="${toLocalInput(now0)}" max="${toLocalInput(now0)}">
+      <p class="muted small" style="margin:6px 0 0">Los de en medio se reparten entre el primero y el último y quedan marcados como <b>estimados</b>. Luego puedes corregir cualquiera con su hora exacta.</p>
+    </div>
     <label style="text-align:left;margin-top:10px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="slip-pack" style="width:auto"> Compré un paquete (sale de tu cartera)</label>
+    <div id="slip-packbox" style="${hide}text-align:left">
+      <label style="margin-top:8px;display:block">Precio (${esc(s0.profile ? s0.profile.currency : '€')})</label>
+      <input id="slip-price" type="number" inputmode="decimal" min="0" step="0.05" value="${s0.profile ? s0.profile.packPrice : ''}">
+      <label style="margin-top:8px;display:block">Cigarros por paquete</label>
+      <input id="slip-size" type="number" inputmode="numeric" min="1" value="${s0.profile ? s0.profile.packSize : 20}">
+      <label style="margin-top:8px;display:block">¿Cuándo lo compraste?</label>
+      <input type="datetime-local" id="slip-packat" value="${toLocalInput(now0)}"${minAt} max="${toLocalInput(now0)}">
+    </div>
     <label style="text-align:left;margin-top:10px">¿Qué la provocó? (elige lo que encaje)</label>
     <div id="slip-trig" style="display:flex;flex-wrap:wrap;gap:6px;text-align:left">${SLIP_TRIGGERS.map(t => `<button type="button" class="chip" data-trig="${t.k}" style="cursor:pointer">${t.icon} ${esc(t.label)}</button>`).join('')}</div>
     ${top && counts[topK] > 1 ? `<p class="muted small" style="text-align:left">Tu disparador más repetido hasta ahora: ${top.icon} <b>${esc(top.label)}</b> (${counts[topK]} veces).</p>` : ''}
@@ -1509,20 +1593,43 @@ function openSlip() {
     <button class="btn danger" id="slip-ok" style="margin-top:14px">Registrarlo y seguir juntos</button>
     <button class="btn ghost" id="slip-cancel" style="margin-top:8px">Cancelar, no he fumado</button>
   </div>`);
-  let whenH = 0;
-  document.getElementById('slip-cancel').onclick = closeOverlay;
+  const $i = id => document.getElementById(id);
+  const parse = id => new Date($i(id).value).getTime();
+  const syncBoxes = () => {
+    $i('slip-lastbox').style.display = (+$i('slip-n').value || 1) > 1 ? 'block' : 'none';
+    $i('slip-packbox').style.display = $i('slip-pack').checked ? 'block' : 'none';
+  };
+  $i('slip-n').oninput = syncBoxes;
+  $i('slip-pack').onchange = () => { if ($i('slip-pack').checked) $i('slip-packat').value = $i('slip-at').value; syncBoxes(); };
+  $i('slip-cancel').onclick = closeOverlay;
   document.querySelectorAll('[data-when]').forEach(b => b.onclick = () => {
-    whenH = +b.dataset.when;
-    document.querySelectorAll('[data-when]').forEach(x => { const on = x === b; x.classList.toggle('sel', on); x.style.background = on ? 'var(--lime)' : ''; x.style.fontWeight = on ? '800' : ''; });
+    const at = Math.max(s0.quitAt || 0, Date.now() - (+b.dataset.when) * 3600000);
+    $i('slip-at').value = toLocalInput(at);
+    if ($i('slip-pack').checked) $i('slip-packat').value = toLocalInput(at);
+    document.querySelectorAll('[data-when]').forEach(x => { const on = x === b; x.style.background = on ? 'var(--lime)' : ''; x.style.fontWeight = on ? '800' : ''; });
   });
   document.querySelectorAll('[data-trig]').forEach(b => b.onclick = () => { b.classList.toggle('sel'); b.style.background = b.classList.contains('sel') ? 'var(--lime)' : ''; b.style.fontWeight = b.classList.contains('sel') ? '800' : ''; });
-  document.getElementById('slip-ok').onclick = () => {
-    const why = document.getElementById('slip-why').value.trim();
+  $i('slip-ok').onclick = () => {
+    const nowT = Date.now();
+    const why = $i('slip-why').value.trim();
     const triggers = [...document.querySelectorAll('[data-trig].sel')].map(b => b.dataset.trig);
-    const n = +document.getElementById('slip-n').value || 1;
-    const at = Math.max(S.get().quitAt || 0, Date.now() - whenH * 3600000);
-    const pk = document.getElementById('slip-pack').checked, pr = S.get().profile;
-    S.update(s => { S.beginRelapse(s, at, why, triggers, n); if (pk && pr) S.logPack(s, at, pr.packPrice, pr.packSize); });
+    const n = Math.max(1, Math.min(60, Math.floor(+$i('slip-n').value) || 1));
+    const at = parse('slip-at');
+    if (!at || at > nowT + 60000) return toast('Pon la hora del primer cigarro (no puede ser futura).');
+    if (s0.quitAt && at < s0.quitAt) return toast('El primero no puede ser anterior al inicio de tu racha.');
+    let last = null;
+    if (n > 1) {
+      last = parse('slip-last');
+      if (!last || last > nowT + 60000) return toast('Pon la hora del último cigarro (no puede ser futura).');
+      if (last < at) return toast('El último no puede ser anterior al primero.');
+    }
+    let pack = null;
+    if ($i('slip-pack').checked) {
+      const pt = parse('slip-packat');
+      if (!pt || pt > nowT + 60000) return toast('Pon la hora de la compra (no puede ser futura).');
+      pack = { t: Math.max(at, pt), price: +$i('slip-price').value || 0, size: +$i('slip-size').value || (s0.profile ? s0.profile.packSize : 20) };
+    }
+    S.update(s => { S.beginRelapse(s, at, why, triggers, n, last); if (pack) S.logPack(s, pack.t, pack.price, pack.size); });
     relMsgIdx = 0;
     rescheduleAll();
     closeOverlay(); tab = 'hoy'; render(); window.scrollTo(0, 0);

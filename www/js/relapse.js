@@ -77,7 +77,7 @@ export function relapseSummary(state, now) {
   const wallet = relapseWallet(state, now);
   return {
     pattern, wallet,
-    start: r.start, lastAt: r.lastAt, total, today, byDay, baseline,
+    start: r.start, lastAt: r.lastAt, total, estimated: (r.est || []).length, exact: total - (r.est || []).length, today, byDay, baseline,
     sinceStart, sinceLast, days: Math.floor(sinceStart / E.DAY) + 1,
     stage: stageOf(sinceStart),
     cost: cigCost(total, p), dayCost: cigCost(baseline, p),
@@ -86,6 +86,21 @@ export function relapseSummary(state, now) {
     triggers: (r.triggers || []).map(k => SLIP_TRIGGERS.find(t => t.k === k)).filter(Boolean),
     cap: r.cap || null,
   };
+}
+
+/** Cronología de la recaída activa (más reciente primero): cigarros (con su índice y si son estimados) y paquetes comprados. */
+export function relapseEvents(state) {
+  const r = state.relapse;
+  if (!r) return [];
+  const left = [...(r.est || [])];
+  const out = r.cigs.map((t, idx) => {
+    const i = left.indexOf(t);
+    const est = i >= 0;
+    if (est) left.splice(i, 1);
+    return { kind: 'cig', idx, t, est };
+  });
+  (state.relapseBuys || []).forEach((b, idx) => { if (b.t >= r.start) out.push({ kind: 'pack', idx, t: b.t, price: b.price, size: b.size }); });
+  return out.sort((a, b) => b.t - a.t || (a.kind === 'pack' ? -1 : 1));
 }
 
 /** Cigarros que probablemente te quedan en el paquete (comprados en esta recaída menos fumados desde la primera compra). */
@@ -235,7 +250,7 @@ export function relapsePattern(state, now) {
   let trend = null;
   if (since >= 2 * E.DAY) trend = recent >= first * 1.5 && recent - first >= 2 ? 'sube' : recent <= first * 0.6 ? 'baja' : 'igual';
   const kind = trend === 'sube' ? 'escalada' : start === 'golpe' ? 'golpe' : trend === 'baja' ? 'bajando' : start === 'tanteo' ? 'tanteo' : 'estable';
-  return { kind, start, trend, first, recent, rate, base, vsBase: base ? rate / base : 0, aboveHabit: rate > base };
+  return { kind, start, trend, first, recent, est: (r.est || []).length, rate, base, vsBase: base ? rate / base : 0, aboveHabit: rate > base };
 }
 
 export function patternMessage(pt, cur, cost) {
